@@ -8,19 +8,33 @@ Semua AI assistant WAJIB membaca dokumen ini sebelum mengubah code.
 
 ## 1. Source of Truth
 
-Prioritas sumber:
+Gunakan sumber berikut dengan fungsi yang berbeda:
 
-1. `FINAL PROPOSAL_SANTAP.pdf`
-2. `AI_TEAM_GUIDELINES.md`
-3. Current codebase
-4. Sprint Planning / Jira
-5. Mockup
+1. `FINAL PROPOSAL_SANTAP.pdf`  
+   Requirement baseline awal proyek.
 
-Jika ada konflik antar-sumber:
+2. `AI_TEAM_GUIDELINES.md`  
+   Aturan pengembangan dan kolaborasi seluruh tim.
 
-- jangan membuat asumsi sendiri;
-- laporkan konflik;
-- jangan mengubah shared schema tanpa persetujuan tim.
+3. `docs/TEAM_DECISIONS.md`  
+   Refinement, klarifikasi, dan keputusan teknis/bisnis yang telah disetujui tim setelah proposal dibuat.
+
+4. Current `main` branch  
+   Implementasi teknis terbaru yang telah diterima dan di-merge.
+
+5. Sprint Planning / Jira  
+   Scope dan tracking pekerjaan.
+
+6. Mockup  
+   Referensi UI dan flow, bukan sumber requirement tertinggi jika bertentangan dengan keputusan tim.
+
+Jika terjadi konflik:
+
+- Proposal tetap menjadi baseline requirement.
+- `TEAM_DECISIONS.md` boleh memperjelas atau merevisi baseline jika keputusan tersebut telah disetujui.
+- Current `main` menunjukkan implementation state terbaru.
+- AI tidak boleh diam-diam mengubah code agar kembali sama dengan proposal lama apabila refinement yang sah sudah tercatat.
+- AI harus melaporkan konflik dan menjelaskan sumber mana yang sedang digunakan.
 
 ---
 
@@ -140,13 +154,13 @@ Approval status HARUS terpisah dari availability/status transaksi.
 
 Donation flow:
 
-approved food listing
-→ donation available
-→ relawan claim
-→ claimed
-→ pickup
-→ distribution
-→ proof
+approved food listing  
+→ donation available  
+→ relawan claim  
+→ claimed  
+→ pickup  
+→ distribution  
+→ proof  
 → completed
 
 Double claim harus dicegah secara server-side.
@@ -181,15 +195,13 @@ Gunakan:
 - role middleware / policy / gate
 - ownership checks
 
-Contoh:
-
 Vendor hanya dapat mengubah listing miliknya.
 
 Customer hanya dapat melihat/mengelola order miliknya.
 
 Relawan hanya dapat mengelola claim miliknya.
 
-Admin memiliki akses hanya sesuai fungsi administrasi.
+Admin memiliki akses sesuai fungsi administrasi.
 
 ---
 
@@ -227,7 +239,8 @@ Sebelum coding, AI harus:
 3. identify PBI owner;
 4. identify dependencies;
 5. list files yang akan diubah;
-6. identify shared files yang terdampak.
+6. identify shared files yang terdampak;
+7. membaca `docs/TEAM_DECISIONS.md`.
 
 AI tidak boleh:
 
@@ -268,12 +281,7 @@ Setiap PBI minimal memiliki:
 - relevant feature test
 - Dusk test jika termasuk user-facing functional flow
 
-Race condition seperti:
-
-- double claim
-- overselling
-
-tidak cukup diuji hanya dari UI.
+Race condition seperti double claim dan overselling tidak cukup diuji hanya dari UI.
 
 ---
 
@@ -337,6 +345,12 @@ Gunakan label:
 
 `TEAM DECISION REQUIRED`
 
+AI hanya boleh MENGUSULKAN keputusan.
+
+AI TIDAK BOLEH menganggap proposal teknisnya otomatis disetujui.
+
+Keputusan baru dianggap resmi jika sudah dicatat di `docs/TEAM_DECISIONS.md` dengan status `APPROVED`.
+
 ---
 
 ## 17. Volunteer Verification
@@ -361,3 +375,23 @@ AI harus memilih perubahan paling kecil yang:
 - aman;
 - maintainable;
 - tidak merusak pekerjaan anggota lain.
+
+---
+
+## 19. Decision Log Rule
+
+Jika AI menemukan kebutuhan keputusan lintas modul:
+
+1. Jangan implementasikan keputusan tersebut.
+2. Buat proposal dengan format:
+   - masalah;
+   - opsi;
+   - rekomendasi;
+   - PBI terdampak;
+   - schema/file terdampak;
+   - risiko.
+3. Tunggu keputusan PM/tim.
+4. Setelah disetujui, tambahkan keputusan ke `docs/TEAM_DECISIONS.md`.
+5. Baru implementasikan.
+
+AI pada branch lain wajib mengikuti keputusan `APPROVED` tersebut.
