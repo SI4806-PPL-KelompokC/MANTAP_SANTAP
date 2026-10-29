@@ -23,6 +23,7 @@
                         <a class="btn btn-primary" href="{{ route('register') }}">Daftar</a>
                     @else
                         <a class="nav-link" href="{{ route('dashboard') }}">Beranda akun</a>
+                        <a class="nav-link" href="{{ route('profile.show') }}" dusk="profile-link" @if(request()->routeIs('profile.show')) aria-current="page" @endif>Profil saya</a>
                         <span class="navbar-text text-break">{{ auth()->user()->name }}</span>
                         <span class="badge bg-primary-subtle text-primary-emphasis align-self-start align-self-md-center">{{ ucfirst(auth()->user()->role) }}</span>
                         <form method="POST" action="{{ route('logout') }}">
