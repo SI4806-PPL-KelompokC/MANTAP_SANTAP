@@ -25,3 +25,15 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Browser test secrets and local artifacts
+/.env.dusk
+/.env.dusk.*
+!/.env.dusk.example
+/.env.dusk.local.backup
+/tests/Browser/screenshots/*
+/tests/Browser/console/*
+/tests/Browser/source/*
+!/tests/Browser/screenshots/.gitignore
+!/tests/Browser/console/.gitignore
+!/tests/Browser/source/.gitignore
