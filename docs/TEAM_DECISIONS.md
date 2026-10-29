@@ -165,6 +165,21 @@ sampai keputusan ini menjadi `APPROVED`.
 
 ---
 
+# DEC-007 — Pengecualian Laravel Boost untuk Authentication Foundation
+
+**Status:** APPROVED
+**Tanggal:** 29 Oktober 2026
+
+## Decision
+
+Alil menyetujui opsi 1: tidak memasang Laravel Boost untuk task Shared Authentication & Role Foundation. Instruksi setup Boost pada AGENTS.md dikecualikan untuk task ini. Implementasi menggunakan dependency Laravel yang sudah tersedia.
+
+## Dampak
+
+Tidak ada penambahan package Boost atau perubahan dependency/lockfile untuk Boost. Pengecualian ini tidak mengubah scope PBI maupun DEC-006 yang tetap PROPOSED.
+
+---
+
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan
