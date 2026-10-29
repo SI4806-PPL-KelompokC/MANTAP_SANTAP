@@ -180,6 +180,28 @@ Tidak ada penambahan package Boost atau perubahan dependency/lockfile untuk Boos
 
 ---
 
+# DEC-008 — Shared UI Baseline
+
+**Status:** APPROVED
+**Tanggal:** 29 Oktober 2026
+
+## Decision
+
+Disetujui Alil: Bootstrap 5 melalui npm/Vite menjadi baseline UI Sprint 1. Gunakan CSS variables warna SANTAP pada resources/css/app.css dan shared Blade layout layouts.app untuk feature views. Layout hanya memakai route existing. Tailwind starter yang tidak lagi digunakan dihapus setelah inspeksi. Authentication behavior dan schema tidak berubah.
+
+---
+
+# DEC-009 — Browser Testing Baseline
+
+**Status:** APPROVED
+**Tanggal:** 29 Oktober 2026
+
+## Decision
+
+Disetujui Alil: Laravel Dusk menjadi baseline browser functional testing. PHPUnit tetap digunakan untuk feature, business dan authorization tests. Browser tests menggunakan database MySQL khusus santap_dusk, terpisah dari development; credential lokal tidak di-commit. Smoke tests hanya mencakup shared authentication flow existing, bukan PBI-01–21.
+
+---
+
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan

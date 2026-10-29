@@ -1,9 +1,73 @@
-@import 'tailwindcss';
+@import 'bootstrap/dist/css/bootstrap.min.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+:root {
+    --santap-primary: #07875f;
+    --santap-primary-dark: #06694d;
+    --santap-mint: #e8f7f1;
+    --santap-background: #f8f9f8;
+    --santap-surface: #ffffff;
+    --santap-text: #202522;
+    --santap-text-secondary: #6b746f;
+    --santap-border: #e4e9e6;
+    --santap-accent: #c87500;
+    --santap-warning-text: #965800;
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --bs-primary: var(--santap-primary);
+    --bs-primary-rgb: 7, 135, 95;
+    --bs-primary-text-emphasis: var(--santap-primary-dark);
+    --bs-primary-bg-subtle: var(--santap-mint);
+    --bs-primary-border-subtle: #b3dfcf;
+    --bs-success: var(--santap-primary);
+    --bs-success-rgb: 7, 135, 95;
+    --bs-success-text-emphasis: var(--santap-primary-dark);
+    --bs-success-bg-subtle: var(--santap-mint);
+    --bs-success-border-subtle: #b3dfcf;
+    --bs-warning: var(--santap-accent);
+    --bs-warning-rgb: 200, 117, 0;
+    --bs-warning-text-emphasis: var(--santap-warning-text);
+    --bs-warning-bg-subtle: #fff3df;
+    --bs-warning-border-subtle: #edcb97;
+    --bs-body-bg: var(--santap-background);
+    --bs-body-color: var(--santap-text);
+    --bs-secondary-color: var(--santap-text-secondary);
+    --bs-border-color: var(--santap-border);
+    --bs-link-color: var(--santap-primary-dark);
+    --bs-link-color-rgb: 6, 105, 77;
+    --bs-link-hover-color: var(--santap-primary-dark);
+    --bs-link-hover-color-rgb: 6, 105, 77;
 }
+
+body { min-width: 320px; }
+.card, .navbar { background-color: var(--santap-surface); }
+.navbar-brand, .navbar-brand:hover { color: var(--santap-primary-dark); font-weight: 750; letter-spacing: .04em; }
+.btn-primary {
+    --bs-btn-bg: var(--santap-primary);
+    --bs-btn-border-color: var(--santap-primary);
+    --bs-btn-hover-bg: var(--santap-primary-dark);
+    --bs-btn-hover-border-color: var(--santap-primary-dark);
+    --bs-btn-active-bg: var(--santap-primary-dark);
+    --bs-btn-active-border-color: var(--santap-primary-dark);
+    --bs-btn-disabled-bg: var(--santap-primary);
+    --bs-btn-disabled-border-color: var(--santap-primary);
+    --bs-btn-focus-shadow-rgb: 7, 135, 95;
+}
+.btn-secondary {
+    --bs-btn-color: var(--santap-primary-dark);
+    --bs-btn-bg: var(--santap-surface);
+    --bs-btn-border-color: var(--santap-primary-dark);
+    --bs-btn-hover-color: var(--santap-primary-dark);
+    --bs-btn-hover-bg: var(--santap-mint);
+    --bs-btn-hover-border-color: var(--santap-primary-dark);
+    --bs-btn-active-color: var(--santap-primary-dark);
+    --bs-btn-active-bg: var(--santap-mint);
+    --bs-btn-active-border-color: var(--santap-primary-dark);
+    --bs-btn-focus-shadow-rgb: 7, 135, 95;
+}
+.form-control, .form-select { background-color: var(--santap-surface); }
+.form-control:focus, .form-select:focus {
+    border-color: var(--santap-primary);
+    box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .2);
+}
+.auth-panel { max-width: 32rem; }
+.skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 1100; }
+.skip-link:focus { top: 1rem; }

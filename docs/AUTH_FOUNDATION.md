@@ -1,6 +1,6 @@
 # Shared Authentication & Role Foundation
 
-Branch: `foundation_auth_SPRINT1`. Scope: FR-01 supporting foundation only, not PBI-01–21.
+Branch: `foundation_auth_SPRINT1`. Scope: FR-01 supporting foundation only, not PBI-01â€“21.
 Uses existing Laravel session authentication and PHPUnit. No new packages.
 
 ## Shared contract
@@ -52,12 +52,12 @@ Run `php artisan db:seed --class=AdminSeeder` interactively. Enter name, unique 
 
 Protect future routes with `['auth', 'role:vendor']` or `['auth', 'role:vendor,admin']`. Unauthorized roles receive 403. Admin has no implicit bypass: list admin explicitly when appropriate. Feature owners must add record ownership checks themselves.
 
-Authentication views use basic semantic Blade HTML, with no external assets or new styling dependencies. Bootstrap baseline integration remains separate shared work; this task does not change Tailwind/Vite/package files.
+Authentication behavior remains unchanged. Shared views now use Bootstrap/Vite and layouts.app; see UI_TESTING_FOUNDATION.md for the shared UI baseline.
 
 ## Automated tests
 
 Run `php artisan test`. Existing PHPUnit configuration uses isolated SQLite `:memory:` and array sessions/cache; no local MySQL data is touched. Tests cover public roles, invalid/admin registration, validation, unique email, hashing, login failure/throttling, session rotation/logout, guest protection, role authorization and internal admin creation. Dedicated CSRF tests enable the check normally bypassed by Laravel tests.
-These tests do not certify MySQL integration or browser behavior. Dusk is not installed in this task.
+These tests do not certify MySQL integration or browser behavior. Dusk is now provided by the separate UI/testing foundation; see UI_TESTING_FOUNDATION.md.
 
 ## Manual checks (after local database setup)
 
