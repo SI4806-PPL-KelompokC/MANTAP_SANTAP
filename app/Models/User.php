@@ -17,6 +17,10 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const PUBLIC_ROLES = ['vendor', 'customer', 'relawan'];
+
+    public const ROLES = [...self::PUBLIC_ROLES, 'admin'];
+
     /**
      * Get the attributes that should be cast.
      *
