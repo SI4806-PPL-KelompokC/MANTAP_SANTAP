@@ -202,6 +202,7 @@ Disetujui Alil: Laravel Dusk menjadi baseline browser functional testing. PHPUni
 
 ---
 
+<<<<<<< HEAD
 # DEC-010 — Skema Tabel food_listings dan Relasi Pengguna
 
 **Status:** APPROVED  
@@ -242,6 +243,8 @@ Shared resource terdampak: migration database, model `FoodListing`, model `User`
 
 ---
 
+=======
+>>>>>>> e1451b8659c6db54d354e0e81c634bb6377562f2
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan
