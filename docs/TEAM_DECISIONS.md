@@ -202,6 +202,49 @@ Disetujui Alil: Laravel Dusk menjadi baseline browser functional testing. PHPUni
 
 ---
 
+<<<<<<< HEAD
+# DEC-010 — Skema Tabel food_listings dan Relasi Pengguna
+
+**Status:** APPROVED  
+**Tanggal:** 30 Oktober 2026
+
+## Decision
+
+1. Entitas makanan surplus menggunakan tabel `food_listings` dengan field:
+   - `id` (bigint unsigned, PK)
+   - `user_id` (bigint unsigned, FK ke `users.id`, onDelete cascade) — mewakili Vendor pemilik
+   - `name` (varchar 255)
+   - `description` (text)
+   - `category` (varchar 100)
+   - `initial_quantity` (unsigned integer)
+   - `available_quantity` (unsigned integer)
+   - `pickup_location` (text)
+   - `pickup_time_start` (time)
+   - `pickup_time_end` (time)
+   - `expiry_date` (date)
+   - `price` (decimal 10,2, nullable — wajib diisi jika `mechanism = special_discount`, `null` jika `donation`)
+   - `discount_percentage` (unsigned tinyint, nullable)
+   - `photo` (varchar 255, nullable)
+   - `mechanism` (varchar 20 — 'donation' atau 'special_discount')
+   - `approval_status` (varchar 20, default 'pending' — 'pending', 'approved', 'rejected')
+   - `status` (varchar 20, default 'pending' — 'pending', 'active', 'completed', 'cancelled')
+   - `timestamps` (`created_at`, `updated_at`)
+2. Relasi Vendor langsung mengarah ke `users.id` tanpa menunggu implementasi `vendor_profiles`.
+3. Akses pembuatan pengajuan makanan surplus dibatasi ketat hanya untuk pengguna dengan role `vendor`.
+
+## Alasan
+
+Menjadi acuan tunggal dan kontrak domain bersama bagi seluruh PBI downstream (Gladys PBI-07–09, Queen PBI-10–12, Farhan PBI-13–15, Melita PBI-16–18, Hafsya PBI-19–21) agar tidak terjadi konflik migrasi/perubahan struktur database bersilang.
+
+## Dampak
+
+PBI terdampak: PBI-04 s/d PBI-21.  
+Shared resource terdampak: migration database, model `FoodListing`, model `User`.
+
+---
+
+=======
+>>>>>>> e1451b8659c6db54d354e0e81c634bb6377562f2
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan
