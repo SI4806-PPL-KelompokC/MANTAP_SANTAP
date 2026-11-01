@@ -202,7 +202,6 @@ Disetujui Alil: Laravel Dusk menjadi baseline browser functional testing. PHPUni
 
 ---
 
-<<<<<<< HEAD
 # DEC-010 — Skema Tabel food_listings dan Relasi Pengguna
 
 **Status:** APPROVED  
@@ -243,8 +242,51 @@ Shared resource terdampak: migration database, model `FoodListing`, model `User`
 
 ---
 
-=======
->>>>>>> e1451b8659c6db54d354e0e81c634bb6377562f2
+# DEC-011 — Skema Tabel Pemesanan Special Discount (Orders & Order Items) dan Semantik Stok
+
+**Status:** APPROVED  
+**Tanggal:** 2026-11-01  
+**Pemilik Fitur:** Hafsya Khairin Nurwandi (PBI #19, #20, #21)
+
+## Konteks
+
+Fitur pemesanan Special Discount oleh customer memerlukan kontrak skema tabel database yang akan menjadi fondasi transaksi hingga Sprint 2 (pembayaran, pengantaran, pemenuhan vendor, dan laporan).
+
+## Decision
+
+1. Struktur Tabel Menggunakan Opsi A (Two-table schema):
+   - Tabel `orders`:
+     - `id`: unsignedBigInteger (PK)
+     - `order_code`: string(32), unique (format: ORD-YYYYMMDD-XXXX)
+     - `user_id`: unsignedBigInteger (FK -> users.id, Customer pemesan)
+     - `vendor_id`: unsignedBigInteger (FK -> users.id, Pemilik gerai makanan)
+     - `total_price`: decimal(10, 2)
+     - `order_status`: enum('pending', 'confirmed', 'completed', 'cancelled') default 'pending'
+     - `payment_status`: enum('unpaid', 'paid') default 'unpaid'
+     - `pickup_method`: enum('pickup', 'delivery') default 'pickup'
+     - `notes`: text, nullable
+     - `timestamps`
+   - Tabel `order_items`:
+     - `id`: unsignedBigInteger (PK)
+     - `order_id`: unsignedBigInteger (FK -> orders.id on delete cascade)
+     - `food_listing_id`: unsignedBigInteger (FK -> food_listings.id)
+     - `quantity`: integer (min 1)
+     - `price`: decimal(10, 2) (harga satuan saat dipesan)
+     - `subtotal`: decimal(10, 2)
+     - `timestamps`
+2. Semantik Pengurangan Stok (PBI #20):
+   - Pengecekan dan pengurangan kolom `available_quantity` pada `food_listings` dilakukan secara ATOMIC di dalam `DB::transaction()` menggunakan `lockForUpdate()`.
+   - Pesanan hanya valid jika:
+     - `food_listing.mechanism === 'special_discount'`
+     - `food_listing.approval_status === 'approved'`
+     - `food_listing.status === 'active'`
+     - `food_listing.available_quantity >= request->quantity`
+3. Batasan Akses:
+   - Hanya user dengan role `customer` yang berhak membuat pesanan (`StoreOrderRequest`).
+   - Halaman detail pesanan (`orders.show`) dilindungi otorisasi agar hanya dapat diakses oleh customer pemilik pesanan (`order->user_id === auth()->id()`).
+
+---
+
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan
