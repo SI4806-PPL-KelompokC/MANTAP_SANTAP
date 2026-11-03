@@ -6,6 +6,7 @@ use Database\Factories\FoodListingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FoodListing extends Model
 {
@@ -51,5 +52,10 @@ class FoodListing extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function donationClaims(): HasMany
+    {
+        return $this->hasMany(DonationClaim::class);
     }
 }
