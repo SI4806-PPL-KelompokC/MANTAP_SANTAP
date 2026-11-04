@@ -202,7 +202,6 @@ Disetujui Alil: Laravel Dusk menjadi baseline browser functional testing. PHPUni
 
 ---
 
-<<<<<<< HEAD
 # DEC-010 — Skema Tabel food_listings dan Relasi Pengguna
 
 **Status:** APPROVED  
@@ -243,8 +242,43 @@ Shared resource terdampak: migration database, model `FoodListing`, model `User`
 
 ---
 
-=======
->>>>>>> e1451b8659c6db54d354e0e81c634bb6377562f2
+# DEC-011 — Skema Tabel donation_claims
+
+**Status:** PROPOSED  
+**Tanggal:** 3 November 2026
+
+## Decision
+
+1. Tabel `donation_claims` menyimpan klaim donasi oleh relawan, dengan field:
+   - `id` (bigint unsigned, PK)
+   - `food_listing_id` (bigint unsigned, FK ke `food_listings.id`, onDelete cascade)
+   - `user_id` (bigint unsigned, FK ke `users.id`, onDelete cascade) — relawan yang mengklaim
+   - `quantity` (unsigned integer) — jumlah porsi yang diklaim
+   - `status` (varchar 20, default 'claimed' — 'claimed', 'picked_up', 'distributed', 'completed', 'cancelled')
+   - `pickup_notes` (text, nullable)
+   - `proof_photo` (varchar 255, nullable)
+   - `claimed_at` (timestamp, default current)
+   - `picked_up_at` (timestamp, nullable)
+   - `distributed_at` (timestamp, nullable)
+   - `completed_at` (timestamp, nullable)
+   - `timestamps` (`created_at`, `updated_at`)
+2. Hanya food listing dengan `mechanism = 'donation'`, `approval_status = 'approved'`, dan `status = 'active'` yang boleh diklaim.
+3. Klaim hanya boleh dilakukan oleh user dengan `role = 'relawan'`.
+4. Quantity yang diklaim tidak boleh melebihi `food_listings.available_quantity`.
+5. Klaim harus atomic dan mencegah double claim secara server-side menggunakan database transaction.
+6. Migration dibuat oleh Melita di branch `melita_sprint1`.
+
+## Alasan
+
+Menjadi kontrak domain bersama antara PBI-13–15 (Farhan — Donation Management) dan PBI-16–18 (Melita — Donation Claim) agar tidak terjadi konflik migrasi.
+
+## Dampak
+
+PBI terdampak: PBI-13–18.  
+Shared resource terdampak: migration database, model `DonationClaim`, model `FoodListing`, model `User`.
+
+---
+
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan
