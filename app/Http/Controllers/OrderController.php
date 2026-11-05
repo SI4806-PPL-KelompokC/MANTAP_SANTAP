@@ -14,6 +14,37 @@ use Illuminate\View\View;
 class OrderController extends Controller
 {
     /**
+     * Tampilkan katalog penawaran Special Discount yang tersedia untuk dipesan customer (PG-03).
+     */
+    public function catalog(): View
+    {
+        $selectedCategory = request('category');
+
+        $query = FoodListing::with('user')
+            ->where('mechanism', 'special_discount')
+            ->where('approval_status', 'approved')
+            ->where('status', 'active')
+            ->where('available_quantity', '>', 0);
+
+        if ($selectedCategory) {
+            $query->where('category', $selectedCategory);
+        }
+
+        $listings = $query->latest()->get();
+
+        $categories = FoodListing::query()
+            ->where('mechanism', 'special_discount')
+            ->where('approval_status', 'approved')
+            ->where('status', 'active')
+            ->where('available_quantity', '>', 0)
+            ->selectRaw('category, count(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        return view('orders.catalog', compact('listings', 'categories', 'selectedCategory'));
+    }
+
+    /**
      * Tampilkan form pemesanan Special Discount (PBI #19).
      */
     public function create(FoodListing $foodListing): View

@@ -16,6 +16,7 @@ Route::middleware(['auth', 'role:vendor'])->prefix('food-listings')->name('food-
 });
 
 Route::middleware(['auth', 'role:customer'])->prefix('orders')->name('orders.')->group(function () {
+    Route::get('/catalog', [OrderController::class, 'catalog'])->name('catalog');
     Route::get('/create/{foodListing}', [OrderController::class, 'create'])->name('create');
     Route::post('/{foodListing?}', [OrderController::class, 'store'])->name('store');
     Route::get('/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('show');
