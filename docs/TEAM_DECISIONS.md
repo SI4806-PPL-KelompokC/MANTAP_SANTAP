@@ -202,6 +202,83 @@ Disetujui Alil: Laravel Dusk menjadi baseline browser functional testing. PHPUni
 
 ---
 
+# DEC-010 — Skema Tabel food_listings dan Relasi Pengguna
+
+**Status:** APPROVED  
+**Tanggal:** 30 Oktober 2026
+
+## Decision
+
+1. Entitas makanan surplus menggunakan tabel `food_listings` dengan field:
+   - `id` (bigint unsigned, PK)
+   - `user_id` (bigint unsigned, FK ke `users.id`, onDelete cascade) — mewakili Vendor pemilik
+   - `name` (varchar 255)
+   - `description` (text)
+   - `category` (varchar 100)
+   - `initial_quantity` (unsigned integer)
+   - `available_quantity` (unsigned integer)
+   - `pickup_location` (text)
+   - `pickup_time_start` (time)
+   - `pickup_time_end` (time)
+   - `expiry_date` (date)
+   - `price` (decimal 10,2, nullable — wajib diisi jika `mechanism = special_discount`, `null` jika `donation`)
+   - `discount_percentage` (unsigned tinyint, nullable)
+   - `photo` (varchar 255, nullable)
+   - `mechanism` (varchar 20 — 'donation' atau 'special_discount')
+   - `approval_status` (varchar 20, default 'pending' — 'pending', 'approved', 'rejected')
+   - `status` (varchar 20, default 'pending' — 'pending', 'active', 'completed', 'cancelled')
+   - `timestamps` (`created_at`, `updated_at`)
+2. Relasi Vendor langsung mengarah ke `users.id` tanpa menunggu implementasi `vendor_profiles`.
+3. Akses pembuatan pengajuan makanan surplus dibatasi ketat hanya untuk pengguna dengan role `vendor`.
+
+## Alasan
+
+Menjadi acuan tunggal dan kontrak domain bersama bagi seluruh PBI downstream (Gladys PBI-07–09, Queen PBI-10–12, Farhan PBI-13–15, Melita PBI-16–18, Hafsya PBI-19–21) agar tidak terjadi konflik migrasi/perubahan struktur database bersilang.
+
+## Dampak
+
+PBI terdampak: PBI-04 s/d PBI-21.  
+Shared resource terdampak: migration database, model `FoodListing`, model `User`.
+
+---
+
+# DEC-011 — Skema Tabel donation_claims
+
+**Status:** PROPOSED  
+**Tanggal:** 3 November 2026
+
+## Decision
+
+1. Tabel `donation_claims` menyimpan klaim donasi oleh relawan, dengan field:
+   - `id` (bigint unsigned, PK)
+   - `food_listing_id` (bigint unsigned, FK ke `food_listings.id`, onDelete cascade)
+   - `user_id` (bigint unsigned, FK ke `users.id`, onDelete cascade) — relawan yang mengklaim
+   - `quantity` (unsigned integer) — jumlah porsi yang diklaim
+   - `status` (varchar 20, default 'claimed' — 'claimed', 'picked_up', 'distributed', 'completed', 'cancelled')
+   - `pickup_notes` (text, nullable)
+   - `proof_photo` (varchar 255, nullable)
+   - `claimed_at` (timestamp, default current)
+   - `picked_up_at` (timestamp, nullable)
+   - `distributed_at` (timestamp, nullable)
+   - `completed_at` (timestamp, nullable)
+   - `timestamps` (`created_at`, `updated_at`)
+2. Hanya food listing dengan `mechanism = 'donation'`, `approval_status = 'approved'`, dan `status = 'active'` yang boleh diklaim.
+3. Klaim hanya boleh dilakukan oleh user dengan `role = 'relawan'`.
+4. Quantity yang diklaim tidak boleh melebihi `food_listings.available_quantity`.
+5. Klaim harus atomic dan mencegah double claim secara server-side menggunakan database transaction.
+6. Migration dibuat oleh Melita di branch `melita_sprint1`.
+
+## Alasan
+
+Menjadi kontrak domain bersama antara PBI-13–15 (Farhan — Donation Management) dan PBI-16–18 (Melita — Donation Claim) agar tidak terjadi konflik migrasi.
+
+## Dampak
+
+PBI terdampak: PBI-13–18.  
+Shared resource terdampak: migration database, model `DonationClaim`, model `FoodListing`, model `User`.
+
+---
+
 # Template Keputusan Baru
 
 ## DEC-XXX — Nama Keputusan
