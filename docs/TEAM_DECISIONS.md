@@ -242,10 +242,11 @@ Shared resource terdampak: migration database, model `FoodListing`, model `User`
 
 ---
 
+
 # DEC-011 — Skema Tabel Pemesanan Special Discount (Orders & Order Items) dan Semantik Stok
 
-**Status:** APPROVED  
-**Tanggal:** 2026-11-01  
+**Status:** APPROVED
+**Tanggal:** 2026-11-01
 **Pemilik Fitur:** Hafsya Khairin Nurwandi (PBI #19, #20, #21)
 
 ## Konteks
@@ -254,36 +255,46 @@ Fitur pemesanan Special Discount oleh customer memerlukan kontrak skema tabel da
 
 ## Decision
 
-1. Struktur Tabel Menggunakan Opsi A (Two-table schema):
-   - Tabel `orders`:
-     - `id`: unsignedBigInteger (PK)
-     - `order_code`: string(32), unique (format: ORD-YYYYMMDD-XXXX)
-     - `user_id`: unsignedBigInteger (FK -> users.id, Customer pemesan)
-     - `vendor_id`: unsignedBigInteger (FK -> users.id, Pemilik gerai makanan)
-     - `total_price`: decimal(10, 2)
-     - `order_status`: enum('pending', 'confirmed', 'completed', 'cancelled') default 'pending'
-     - `payment_status`: enum('unpaid', 'paid') default 'unpaid'
-     - `pickup_method`: enum('pickup', 'delivery') default 'pickup'
-     - `notes`: text, nullable
-     - `timestamps`
-   - Tabel `order_items`:
-     - `id`: unsignedBigInteger (PK)
-     - `order_id`: unsignedBigInteger (FK -> orders.id on delete cascade)
-     - `food_listing_id`: unsignedBigInteger (FK -> food_listings.id)
-     - `quantity`: integer (min 1)
-     - `price`: decimal(10, 2) (harga satuan saat dipesan)
-     - `subtotal`: decimal(10, 2)
-     - `timestamps`
-2. Semantik Pengurangan Stok (PBI #20):
-   - Pengecekan dan pengurangan kolom `available_quantity` pada `food_listings` dilakukan secara ATOMIC di dalam `DB::transaction()` menggunakan `lockForUpdate()`.
-   - Pesanan hanya valid jika:
-     - `food_listing.mechanism === 'special_discount'`
-     - `food_listing.approval_status === 'approved'`
-     - `food_listing.status === 'active'`
-     - `food_listing.available_quantity >= request->quantity`
-3. Batasan Akses:
-   - Hanya user dengan role `customer` yang berhak membuat pesanan (`StoreOrderRequest`).
-   - Halaman detail pesanan (`orders.show`) dilindungi otorisasi agar hanya dapat diakses oleh customer pemilik pesanan (`order->user_id === auth()->id()`).
+1. Struktur tabel menggunakan dua tabel: `orders` dan `order_items`, sesuai keputusan Hafsya.
+2. Pengecekan dan pengurangan stok dilakukan secara atomic menggunakan `DB::transaction()` dan `lockForUpdate()`.
+3. Hanya customer yang dapat membuat pesanan dan melihat pesanan miliknya.
+
+---
+
+# DEC-012 — Skema Tabel donation_claims
+
+**Status:** PROPOSED
+**Tanggal:** 3 November 2026
+
+## Decision
+
+1. Tabel `donation_claims` menyimpan klaim donasi oleh relawan, dengan field:
+   - `id` (bigint unsigned, PK)
+   - `food_listing_id` (bigint unsigned, FK ke `food_listings.id`, onDelete cascade)
+   - `user_id` (bigint unsigned, FK ke `users.id`, onDelete cascade) — relawan yang mengklaim
+   - `quantity` (unsigned integer) — jumlah porsi yang diklaim
+   - `status` (varchar 20, default 'claimed' — 'claimed', 'picked_up', 'distributed', 'completed', 'cancelled')
+   - `pickup_notes` (text, nullable)
+   - `proof_photo` (varchar 255, nullable)
+   - `claimed_at` (timestamp, default current)
+   - `picked_up_at` (timestamp, nullable)
+   - `distributed_at` (timestamp, nullable)
+   - `completed_at` (timestamp, nullable)
+   - `timestamps` (`created_at`, `updated_at`)
+2. Hanya food listing dengan `mechanism = 'donation'`, `approval_status = 'approved'`, dan `status = 'active'` yang boleh diklaim.
+3. Klaim hanya boleh dilakukan oleh user dengan `role = 'relawan'`.
+4. Quantity yang diklaim tidak boleh melebihi `food_listings.available_quantity`.
+5. Klaim harus atomic dan mencegah double claim secara server-side menggunakan database transaction.
+6. Migration dibuat oleh Melita di branch `melita_sprint1`.
+
+## Alasan
+
+Menjadi kontrak domain bersama antara PBI-13–15 (Farhan — Donation Management) dan PBI-16–18 (Melita — Donation Claim) agar tidak terjadi konflik migrasi.
+
+## Dampak
+
+PBI terdampak: PBI-13–18.  
+Shared resource terdampak: migration database, model `DonationClaim`, model `FoodListing`, model `User`.
 
 ---
 
