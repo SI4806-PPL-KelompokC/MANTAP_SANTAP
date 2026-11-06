@@ -40,7 +40,7 @@ PBI-05 tidak mencakup perubahan fitur atau perilaku di luar scope yang telah dis
   - `routes/web.php` (3 route di grup `food-listings`).
   - `resources/views/layouts/app.blade.php` (tautan navigasi "Makanan Saya").
 - **Database:** tidak ada migration atau perubahan schema.
-- **Dependensi:** tidak ada dependensi tambahan selain PBI 04.
+- **Dependensi:** tidak ada dependensi tambahan.
 
 ## 4. Pengujian
 
