@@ -4,6 +4,7 @@
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use App\Http\Controllers\DonationClaimController;
 use App\Http\Controllers\FoodListingController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +70,25 @@ Route::middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
             ->name('admin.food-submissions.index');
+    });
+
+// PBI-19–21 — Special Discount Ordering (Hafsya)
+Route::middleware(['auth', 'role:customer'])
+    ->prefix('orders')
+    ->name('orders.')
+    ->group(function () {
+        Route::get('/catalog', [OrderController::class, 'catalog'])
+            ->name('catalog');
+
+        Route::get('/create/{foodListing}', [OrderController::class, 'create'])
+            ->name('create');
+
+        Route::post('/{foodListing?}', [OrderController::class, 'store'])
+            ->name('store');
+
+        Route::get('/{order}', [OrderController::class, 'show'])
+            ->whereNumber('order')
+            ->name('show');
     });
 
 // Authentication

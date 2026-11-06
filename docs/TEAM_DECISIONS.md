@@ -242,9 +242,28 @@ Shared resource terdampak: migration database, model `FoodListing`, model `User`
 
 ---
 
-# DEC-011 — Skema Tabel donation_claims
 
-**Status:** PROPOSED  
+# DEC-011 — Skema Tabel Pemesanan Special Discount (Orders & Order Items) dan Semantik Stok
+
+**Status:** APPROVED
+**Tanggal:** 2026-11-01
+**Pemilik Fitur:** Hafsya Khairin Nurwandi (PBI #19, #20, #21)
+
+## Konteks
+
+Fitur pemesanan Special Discount oleh customer memerlukan kontrak skema tabel database yang akan menjadi fondasi transaksi hingga Sprint 2 (pembayaran, pengantaran, pemenuhan vendor, dan laporan).
+
+## Decision
+
+1. Struktur tabel menggunakan dua tabel: `orders` dan `order_items`, sesuai keputusan Hafsya.
+2. Pengecekan dan pengurangan stok dilakukan secara atomic menggunakan `DB::transaction()` dan `lockForUpdate()`.
+3. Hanya customer yang dapat membuat pesanan dan melihat pesanan miliknya.
+
+---
+
+# DEC-012 — Skema Tabel donation_claims
+
+**Status:** PROPOSED
 **Tanggal:** 3 November 2026
 
 ## Decision
