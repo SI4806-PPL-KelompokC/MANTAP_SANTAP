@@ -31,11 +31,11 @@ Route::middleware(['auth', 'role:vendor'])
             ->name('store');
 
 // PBI-05 — Ubah informasi makanan surplus (Michael)
-Route::get('/', [FoodListingController::class, 'index'])
-    ->name('index');
-        
+        Route::get('/', [FoodListingController::class, 'index'])
+            ->name('index');
+
         Route::get('/{foodListing}/edit', [FoodListingController::class, 'edit'])
-        ->whereNumber('foodListing')
+            ->whereNumber('foodListing')
             ->name('edit');
 
         Route::put('/{foodListing}', [FoodListingController::class, 'update'])

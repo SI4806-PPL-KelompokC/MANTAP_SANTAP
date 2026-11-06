@@ -45,14 +45,12 @@ PBI-05 tidak mencakup perubahan fitur atau perilaku di luar scope yang telah dis
 ## 4. Pengujian
 
 **Automated testing:**
-
 ```bash
 php artisan test --filter=FoodListingUpdateTest
 php artisan test
 ```
 
 **Manual testing:**
-
 1. Login sebagai vendor.
 2. Buka menu **Makanan Saya**.
 3. Pilih listing yang masih berstatus pending.
@@ -62,5 +60,4 @@ php artisan test
 7. Coba mengubah listing yang sudah diproses; sistem harus menolak perubahan dan menampilkan pesan error.
 
 ## 5. Suggested Commit
-
 `Implement PBI-05 vendor edit surplus food listing`

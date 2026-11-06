@@ -66,7 +66,6 @@ class FoodListingController extends Controller
         return view('food_listings.index', compact('listings'));
     }
 
-    
     public function edit(Request $request, FoodListing $foodListing): View|RedirectResponse
     {
         $this->authorizeOwner($request, $foodListing);
@@ -142,7 +141,6 @@ class FoodListingController extends Controller
         abort_unless($foodListing->user_id === $request->user()->id, 403);
     }
 
-  
     private function isEditable(FoodListing $foodListing): bool
     {
         return $foodListing->approval_status === 'pending' && $foodListing->status === 'pending';
