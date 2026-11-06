@@ -26,6 +26,10 @@
                             <a class="nav-link" href="{{ route('vendor.special-discounts.index') }}" dusk="vendor-discounts-link" @if(request()->routeIs('vendor.special-discounts.*')) aria-current="page" @endif>Kelola Diskon</a>
                             <a class="nav-link" href="{{ route('food-listings.create') }}" dusk="add-food-link" @if(request()->routeIs('food-listings.create')) aria-current="page" @endif>+ Tambah Makanan</a>
                         @endif
+                        @if(auth()->user()->role === 'relawan')
+                            <a class="nav-link" href="{{ route('donations.index') }}" dusk="donations-link" @if(request()->routeIs('donations.*')) aria-current="page" @endif>Donasi Makanan</a>
+                            <a class="nav-link" href="{{ route('donation-claims.index') }}" dusk="claims-link" @if(request()->routeIs('donation-claims.*')) aria-current="page" @endif>Klaim Saya</a>
+                        @endif
                         <a class="nav-link" href="{{ route('dashboard') }}">Beranda akun</a>
                         <a class="nav-link" href="{{ route('profile.show') }}" dusk="profile-link" @if(request()->routeIs('profile.show')) aria-current="page" @endif>Profil saya</a>
                         <span class="navbar-text text-break">{{ auth()->user()->name }}</span>

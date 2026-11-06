@@ -39,4 +39,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(FoodListing::class);
     }
+
+    public function donationClaims(): HasMany
+    {
+        return $this->hasMany(DonationClaim::class);
+    }
 }
