@@ -3,6 +3,7 @@
 use App\Http\Controllers\DonationClaimController;
 use App\Http\Controllers\FoodListingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -22,6 +23,11 @@ Route::middleware(['auth', 'role:relawan'])->group(function () {
     Route::post('/donations/{foodListing}/claim', [DonationClaimController::class, 'store'])->name('donation-claims.store');
     Route::get('/donation-claims', [DonationClaimController::class, 'index'])->name('donation-claims.index');
     Route::get('/donation-claims/{donationClaim}', [DonationClaimController::class, 'show'])->name('donation-claims.show');
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
+        ->name('admin.food-submissions.index');
 });
 
 require __DIR__.'/auth.php';
