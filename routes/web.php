@@ -29,6 +29,18 @@ Route::middleware(['auth', 'role:vendor'])
 
         Route::post('/', [FoodListingController::class, 'store'])
             ->name('store');
+
+// PBI-05 — Ubah informasi makanan surplus (Michael)
+        Route::get('/', [FoodListingController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{foodListing}/edit', [FoodListingController::class, 'edit'])
+            ->whereNumber('foodListing')
+            ->name('edit');
+
+        Route::put('/{foodListing}', [FoodListingController::class, 'update'])
+            ->whereNumber('foodListing')
+            ->name('update');
     });
 
 // PBI-10 — Special Discount (Queen)
