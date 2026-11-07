@@ -281,10 +281,10 @@ Shared resource terdampak: migration database, model `DonationClaim`, model `Foo
 
 # Template Keputusan Baru
 
-## DEC-XXX — Nama Keputusan
+## DEC- 012 — Food Submission Approval Transition
 
-**Status:** PROPOSED  
-**Tanggal:** YYYY-MM-DD
+**Status:** APPROVED  
+**Tanggal:** 2026-11-06
 
 ### Masalah
 
@@ -301,15 +301,22 @@ Shared resource terdampak: migration database, model `DonationClaim`, model `Foo
 
 ### Decision
 
-Belum ditentukan.
+Ketika admin menyetujui pengajuan makanan surplus:
+
+1. `approval_status` berubah dari `pending` menjadi approved.
+2. `status` berubah dari `pending` menjadi `active`.
+3. Persetujuan hanya dapat dilakukan pada pengajuan dengan `approval_status = pending`. 
 
 ### PBI Terdampak
 
-...
+PBI 07-09
+PBI 10-18
 
 ### Shared Resource Terdampak
 
-...
+- FoodListing model
+- Food Submission Validation
+- Alur publikasi makanan surplus
 
 ### Risiko
 

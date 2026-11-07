@@ -28,6 +28,9 @@ Route::middleware(['auth', 'role:relawan'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
         ->name('admin.food-submissions.index');
+
+    Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
+        ->name('admin.food-submissions.approve');
 });
 
 require __DIR__.'/auth.php';
