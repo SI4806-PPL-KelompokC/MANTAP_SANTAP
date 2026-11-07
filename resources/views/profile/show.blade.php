@@ -3,7 +3,10 @@
 @section('content')
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <h1 class="h3 fw-semibold mb-4">Profil saya</h1>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <h1 class="h3 fw-semibold mb-0">Profil saya</h1>
+                <a class="btn btn-primary" href="{{ route('profile.edit') }}" dusk="profile-edit">Ubah profil</a>
+            </div>
             <div class="card rounded-4 shadow-sm">
                 <div class="card-body p-4">
                     <h2 class="h5 mb-4">Informasi akun</h2>
