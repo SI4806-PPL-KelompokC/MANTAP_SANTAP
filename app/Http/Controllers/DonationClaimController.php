@@ -35,12 +35,13 @@ class DonationClaimController extends Controller
      */
     public function showDonation(FoodListing $foodListing): View
     {
-        abort_unless(
-            $foodListing->mechanism === 'donation' &&
-            $foodListing->approval_status === 'approved' &&
-            $foodListing->status === 'active' &&
-            $foodListing->available_quantity > 0,
-            404
+       abort_unless(
+    $foodListing->mechanism === 'donation' &&
+    $foodListing->approval_status === 'approved' &&
+    $foodListing->status === 'active' &&
+    $foodListing->available_quantity > 0 &&
+    $foodListing->expiry_date->toDateString() >= now()->toDateString(),
+    404
         );
 
         $foodListing->load('user');
