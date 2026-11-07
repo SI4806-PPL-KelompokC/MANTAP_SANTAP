@@ -19,6 +19,15 @@ Route::get('/profile', [ProfileController::class, 'show'])
     ->middleware('auth')
     ->name('profile.show');
 
+// PBI-02 — Update own profile (Alil)
+Route::get('/profile/edit', [ProfileController::class, 'edit'])
+    ->middleware('auth')
+    ->name('profile.edit');
+
+Route::patch('/profile', [ProfileController::class, 'update'])
+    ->middleware('auth')
+    ->name('profile.update');
+
 // PBI-04 — Food Listing (Michael)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('food-listings')
