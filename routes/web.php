@@ -14,21 +14,19 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// PBI-01 — User Profile
-Route::get('/profile', [ProfileController::class, 'show'])
-    ->middleware('auth')
-    ->name('profile.show');
+// PBI-01–02 — Profile (Alil)
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])
+        ->name('profile.show');
 
-// PBI-02 — Update own profile (Alil)
-Route::get('/profile/edit', [ProfileController::class, 'edit'])
-    ->middleware('auth')
-    ->name('profile.edit');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
 
-Route::patch('/profile', [ProfileController::class, 'update'])
-    ->middleware('auth')
-    ->name('profile.update');
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+});
 
-// PBI-04 — Food Listing (Michael)
+// PBI-04–05 — Food Listing (Michael)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('food-listings')
     ->name('food-listings.')
@@ -39,7 +37,6 @@ Route::middleware(['auth', 'role:vendor'])
         Route::post('/', [FoodListingController::class, 'store'])
             ->name('store');
 
-// PBI-05 — Ubah informasi makanan surplus (Michael)
         Route::get('/', [FoodListingController::class, 'index'])
             ->name('index');
 
@@ -86,11 +83,14 @@ Route::middleware(['auth', 'role:relawan'])
             ->name('donation-claims.show');
     });
 
-// PBI-07 — Admin Food Validation (Gladys)
+// PBI-07–09 — Admin Food Validation (Gladys)
 Route::middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
             ->name('admin.food-submissions.index');
+
+        Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
+            ->name('admin.food-submissions.approve');
     });
 
 // PBI-19–21 — Special Discount Ordering (Hafsya)
