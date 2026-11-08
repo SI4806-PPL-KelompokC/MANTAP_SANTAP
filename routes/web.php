@@ -1,36 +1,116 @@
+
 <?php
 
+use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use App\Http\Controllers\DonationClaimController;
 use App\Http\Controllers\FoodListingController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Admin\FoodSubmissionValidationController;
+use App\Http\Controllers\SpecialDiscountController;
 use Illuminate\Support\Facades\Route;
 
+// Homepage
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/profile', [ProfileController::class, 'show'])->middleware('auth')->name('profile.show');
+// PBI-01–02 — Profile (Alil)
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])
+        ->name('profile.show');
 
-Route::middleware(['auth', 'role:vendor'])->prefix('food-listings')->name('food-listings.')->group(function () {
-    Route::get('/create', [FoodListingController::class, 'create'])->name('create');
-    Route::post('/', [FoodListingController::class, 'store'])->name('store');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
 });
 
-Route::middleware(['auth', 'role:relawan'])->group(function () {
-    Route::get('/donations', [DonationClaimController::class, 'availableDonations'])->name('donations.index');
-    Route::get('/donations/{foodListing}', [DonationClaimController::class, 'showDonation'])->name('donations.show');
-    Route::post('/donations/{foodListing}/claim', [DonationClaimController::class, 'store'])->name('donation-claims.store');
-    Route::get('/donation-claims', [DonationClaimController::class, 'index'])->name('donation-claims.index');
-    Route::get('/donation-claims/{donationClaim}', [DonationClaimController::class, 'show'])->name('donation-claims.show');
-});
+// PBI-04–05 — Food Listing (Michael)
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('food-listings')
+    ->name('food-listings.')
+    ->group(function () {
+        Route::get('/create', [FoodListingController::class, 'create'])
+            ->name('create');
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
-        ->name('admin.food-submissions.index');
+        Route::post('/', [FoodListingController::class, 'store'])
+            ->name('store');
 
-    Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
-        ->name('admin.food-submissions.approve');
-});
+        Route::get('/', [FoodListingController::class, 'index'])
+            ->name('index');
 
+        Route::get('/{foodListing}/edit', [FoodListingController::class, 'edit'])
+            ->whereNumber('foodListing')
+            ->name('edit');
+
+        Route::put('/{foodListing}', [FoodListingController::class, 'update'])
+            ->whereNumber('foodListing')
+            ->name('update');
+    });
+
+// PBI-10 — Special Discount (Queen)
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor/special-discounts')
+    ->name('vendor.special-discounts.')
+    ->group(function () {
+        Route::get('/', [SpecialDiscountController::class, 'index'])
+            ->name('index');
+
+        Route::get('/create', [SpecialDiscountController::class, 'create'])
+            ->name('create');
+
+        Route::post('/', [SpecialDiscountController::class, 'store'])
+            ->name('store');
+    });
+
+// PBI-16 — Donation Claim (Melita)
+Route::middleware(['auth', 'role:relawan'])
+    ->group(function () {
+        Route::get('/donations', [DonationClaimController::class, 'availableDonations'])
+            ->name('donations.index');
+
+        Route::get('/donations/{foodListing}', [DonationClaimController::class, 'showDonation'])
+            ->name('donations.show');
+
+        Route::post('/donations/{foodListing}/claim', [DonationClaimController::class, 'store'])
+            ->name('donation-claims.store');
+
+        Route::get('/donation-claims', [DonationClaimController::class, 'index'])
+            ->name('donation-claims.index');
+
+        Route::get('/donation-claims/{donationClaim}', [DonationClaimController::class, 'show'])
+            ->name('donation-claims.show');
+    });
+
+// PBI-07–09 — Admin Food Validation (Gladys)
+Route::middleware(['auth', 'role:admin'])
+    ->group(function () {
+        Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
+            ->name('admin.food-submissions.index');
+
+        Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
+            ->name('admin.food-submissions.approve');
+    });
+
+// PBI-19–21 — Special Discount Ordering (Hafsya)
+Route::middleware(['auth', 'role:customer'])
+    ->prefix('orders')
+    ->name('orders.')
+    ->group(function () {
+        Route::get('/catalog', [OrderController::class, 'catalog'])
+            ->name('catalog');
+
+        Route::get('/create/{foodListing}', [OrderController::class, 'create'])
+            ->name('create');
+
+        Route::post('/{foodListing?}', [OrderController::class, 'store'])
+            ->name('store');
+
+        Route::get('/{order}', [OrderController::class, 'show'])
+            ->whereNumber('order')
+            ->name('show');
+    });
+
+// Authentication
 require __DIR__.'/auth.php';
