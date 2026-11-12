@@ -43,6 +43,10 @@ class SpecialDiscountTest extends TestCase
         ], $overrides);
     }
 
+    // ==========================================
+    // PBI-10 Tests
+    // ==========================================
+
     public function test_guest_cannot_access_vendor_special_discounts_index(): void
     {
         $response = $this->get(route('vendor.special-discounts.index'));
@@ -226,5 +230,202 @@ class SpecialDiscountTest extends TestCase
         $listing = FoodListing::where('user_id', $vendor->id)->first();
         $this->assertNotNull($listing->photo);
         Storage::disk('public')->assertExists($listing->photo);
+    }
+
+    // ==========================================
+    // PBI-11 Tests (Ubah dan Nonaktifkan Penawaran)
+    // ==========================================
+
+    public function test_vendor_can_view_edit_page_for_their_own_special_discount(): void
+    {
+        $vendor = $this->createVendor();
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Roti Manis Cokelat',
+            'mechanism' => 'special_discount',
+            'price' => 12000,
+            'available_quantity' => 5,
+        ]);
+
+        $response = $this->actingAs($vendor)->get(route('vendor.special-discounts.edit', $listing));
+
+        $response->assertOk();
+        $response->assertSee('Ubah Penawaran Special Discount');
+        $response->assertSee('Roti Manis Cokelat');
+        $response->assertSee('12000');
+    }
+
+    public function test_vendor_cannot_view_edit_page_for_other_vendors_special_discount(): void
+    {
+        $vendorA = $this->createVendor();
+        $vendorB = $this->createVendor();
+
+        $listingB = FoodListing::factory()->create([
+            'user_id' => $vendorB->id,
+            'mechanism' => 'special_discount',
+        ]);
+
+        $this->actingAs($vendorA)
+            ->get(route('vendor.special-discounts.edit', $listingB))
+            ->assertForbidden();
+    }
+
+    public function test_vendor_can_update_special_discount_details_successfully(): void
+    {
+        $vendor = $this->createVendor();
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Harga Lama',
+            'mechanism' => 'special_discount',
+            'price' => 20000,
+            'discount_percentage' => 30,
+            'available_quantity' => 5,
+        ]);
+
+        $updatePayload = [
+            'name' => 'Harga Baru Diperbarui',
+            'description' => 'Deskripsi baru setelah diperbarui.',
+            'category' => 'Roti & Kue',
+            'available_quantity' => 7,
+            'pickup_location' => 'Lokasi Baru, Jl. Sudirman No. 10',
+            'pickup_time_start' => '17:00',
+            'pickup_time_end' => '20:00',
+            'expiry_date' => now()->addDays(2)->format('Y-m-d'),
+            'price' => 15000,
+            'discount_percentage' => 50,
+        ];
+
+        $response = $this->actingAs($vendor)->put(route('vendor.special-discounts.update', $listing), $updatePayload);
+
+        $response->assertRedirect(route('vendor.special-discounts.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('food_listings', [
+            'id' => $listing->id,
+            'name' => 'Harga Baru Diperbarui',
+            'price' => 15000.00,
+            'discount_percentage' => 50,
+            'available_quantity' => 7,
+        ]);
+    }
+
+    public function test_vendor_cannot_update_special_discount_of_other_vendor(): void
+    {
+        $vendorA = $this->createVendor();
+        $vendorB = $this->createVendor();
+
+        $listingB = FoodListing::factory()->create([
+            'user_id' => $vendorB->id,
+            'mechanism' => 'special_discount',
+            'price' => 20000,
+        ]);
+
+        $updatePayload = [
+            'name' => 'Mencoba Bajak',
+            'description' => 'Deskripsi bajak.',
+            'category' => 'Roti & Kue',
+            'available_quantity' => 2,
+            'pickup_location' => 'Lokasi Bajak',
+            'pickup_time_start' => '18:00',
+            'pickup_time_end' => '21:00',
+            'expiry_date' => now()->addDay()->format('Y-m-d'),
+            'price' => 5000,
+        ];
+
+        $this->actingAs($vendorA)
+            ->put(route('vendor.special-discounts.update', $listingB), $updatePayload)
+            ->assertForbidden();
+    }
+
+    public function test_vendor_can_deactivate_special_discount_offer(): void
+    {
+        $vendor = $this->createVendor();
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+            'mechanism' => 'special_discount',
+            'approval_status' => 'approved',
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($vendor)->patch(route('vendor.special-discounts.toggle-status', $listing));
+
+        $response->assertRedirect(route('vendor.special-discounts.index'));
+        $response->assertSessionHas('success', 'Penawaran special discount berhasil dinonaktifkan.');
+
+        $listing->refresh();
+        $this->assertSame('cancelled', $listing->status);
+    }
+
+    public function test_vendor_can_reactivate_cancelled_special_discount_offer(): void
+    {
+        $vendor = $this->createVendor();
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+            'mechanism' => 'special_discount',
+            'approval_status' => 'approved',
+            'status' => 'cancelled',
+        ]);
+
+        $response = $this->actingAs($vendor)->patch(route('vendor.special-discounts.toggle-status', $listing));
+
+        $response->assertRedirect(route('vendor.special-discounts.index'));
+        $response->assertSessionHas('success', 'Penawaran special discount berhasil diaktifkan kembali.');
+
+        $listing->refresh();
+        $this->assertSame('active', $listing->status);
+    }
+
+    public function test_vendor_cannot_toggle_status_of_other_vendors_listing(): void
+    {
+        $vendorA = $this->createVendor();
+        $vendorB = $this->createVendor();
+
+        $listingB = FoodListing::factory()->create([
+            'user_id' => $vendorB->id,
+            'mechanism' => 'special_discount',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($vendorA)
+            ->patch(route('vendor.special-discounts.toggle-status', $listingB))
+            ->assertForbidden();
+    }
+
+    public function test_completed_special_discount_cannot_be_edited_or_toggled(): void
+    {
+        $vendor = $this->createVendor();
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+            'mechanism' => 'special_discount',
+            'status' => 'completed',
+        ]);
+
+        // Attempt edit
+        $this->actingAs($vendor)
+            ->get(route('vendor.special-discounts.edit', $listing))
+            ->assertRedirect(route('vendor.special-discounts.index'))
+            ->assertSessionHas('error');
+
+        // Attempt update
+        $this->actingAs($vendor)
+            ->put(route('vendor.special-discounts.update', $listing), [
+                'name' => 'Diubah',
+                'description' => 'Deskripsi',
+                'category' => 'Roti & Kue',
+                'available_quantity' => 1,
+                'pickup_location' => 'Lokasi',
+                'pickup_time_start' => '18:00',
+                'pickup_time_end' => '21:00',
+                'expiry_date' => now()->addDay()->format('Y-m-d'),
+                'price' => 10000,
+            ])
+            ->assertRedirect(route('vendor.special-discounts.index'))
+            ->assertSessionHas('error');
+
+        // Attempt toggle
+        $this->actingAs($vendor)
+            ->patch(route('vendor.special-discounts.toggle-status', $listing))
+            ->assertRedirect(route('vendor.special-discounts.index'))
+            ->assertSessionHas('error');
     }
 }
