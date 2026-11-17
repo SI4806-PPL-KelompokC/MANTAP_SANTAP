@@ -13,6 +13,7 @@ Route::get('/', function () {
 Route::get('/profile', [ProfileController::class, 'show'])->middleware('auth')->name('profile.show');
 
 Route::middleware(['auth', 'role:vendor'])->prefix('food-listings')->name('food-listings.')->group(function () {
+    Route::get('/', [FoodListingController::class, 'index'])->name('index');
     Route::get('/create', [FoodListingController::class, 'create'])->name('create');
     Route::post('/', [FoodListingController::class, 'store'])->name('store');
 });
@@ -31,6 +32,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
         ->name('admin.food-submissions.approve');
+
+    Route::post('/admin/food-submissions/{foodListing}/reject', [FoodSubmissionValidationController::class, 'reject'])
+        ->name('admin.food-submissions.reject');
 });
 
 require __DIR__.'/auth.php';

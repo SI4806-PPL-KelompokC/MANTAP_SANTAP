@@ -5,11 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreFoodListingRequest;
 use App\Models\FoodListing;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class FoodListingController extends Controller
 {
+    public function index(): View
+    {
+        $foodListings = FoodListing::where('user_id', auth()->id())
+            ->latest()
+            ->get();
+
+        return view('food_listings.index', compact('foodListings'));
+    }
+
     public function create(): View
     {
         return view('food_listings.create');
