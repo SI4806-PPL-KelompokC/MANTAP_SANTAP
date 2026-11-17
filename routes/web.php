@@ -46,6 +46,11 @@ Route::middleware(['auth', 'role:vendor'])
         Route::put('/{foodListing}', [FoodListingController::class, 'update'])
             ->whereNumber('foodListing')
             ->name('update');
+
+        // PBI-06 — Batalkan makanan surplus (Michael)
+        Route::patch('/{foodListing}/cancel', [FoodListingController::class, 'cancel'])
+            ->whereNumber('foodListing')
+            ->name('cancel');
     });
 
 // PBI-10 & PBI-11 — Special Discount (Queen)
