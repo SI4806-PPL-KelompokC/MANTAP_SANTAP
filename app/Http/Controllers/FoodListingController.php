@@ -13,13 +13,14 @@ use Illuminate\View\View;
 
 class FoodListingController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $foodListings = FoodListing::where('user_id', auth()->id())
+        $listings = FoodListing::query()
+            ->where('user_id', $request->user()->id)
             ->latest()
-            ->get();
+            ->paginate(10);
 
-        return view('food_listings.index', compact('foodListings'));
+        return view('food_listings.index', compact('listings'));
     }
 
     public function create(): View
@@ -63,16 +64,6 @@ class FoodListingController extends Controller
         $foodListing->save();
 
         return redirect()->route('dashboard')->with('success', 'Informasi makanan surplus berhasil ditambahkan dan sedang menunggu validasi admin.');
-    }
-
-    public function index(Request $request): View
-    {
-        $listings = FoodListing::query()
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->paginate(10);
-
-        return view('food_listings.index', compact('listings'));
     }
 
     public function edit(Request $request, FoodListing $foodListing): View|RedirectResponse
