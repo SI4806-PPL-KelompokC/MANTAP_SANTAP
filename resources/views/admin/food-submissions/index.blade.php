@@ -7,7 +7,7 @@
     <div class="mb-4">
         <h1 class="h3 fw-bold">Validasi Pengajuan Makanan</h1>
         <p class="text-body-secondary mb-0">
-            Periksa dan setujui pengajuan makanan surplus dari vendor.
+            Periksa dan setujui atau tolak pengajuan makanan surplus dari vendor.
         </p>
     </div>
 
@@ -76,8 +76,8 @@
                             </p>
                         </div>
 
-                        <div class="d-flex flex-column align-items-md-end gap-2">
-                            <span class="badge bg-warning-subtle text-warning-emphasis">
+                        <div class="d-flex flex-column gap-3" style="min-width: 250px;">
+                            <span class="badge bg-warning-subtle text-warning-emphasis align-self-md-end">
                                 Menunggu Validasi
                             </span>
 
@@ -88,8 +88,34 @@
                             >
                                 @csrf
 
-                                <button type="submit" class="btn btn-success btn-sm">
+                                <button type="submit" class="btn btn-success btn-sm w-100">
                                     Setujui
+                                </button>
+                            </form>
+
+                            <form
+                                action="{{ route('admin.food-submissions.reject', $foodListing) }}"
+                                method="POST"
+                                onsubmit="return confirm('Yakin ingin menolak pengajuan makanan ini?')"
+                            >
+                                @csrf
+
+                                <label for="revision_notes_{{ $foodListing->id }}" class="form-label fw-semibold">
+                                    Catatan Revisi
+                                </label>
+
+                                <textarea
+                                    name="revision_notes"
+                                    id="revision_notes_{{ $foodListing->id }}"
+                                    class="form-control form-control-sm"
+                                    rows="3"
+                                    maxlength="2000"
+                                    placeholder="Tuliskan alasan penolakan dan data yang perlu diperbaiki..."
+                                    required
+                                >{{ old('revision_notes') }}</textarea>
+
+                                <button type="submit" class="btn btn-danger btn-sm w-100 mt-2">
+                                    Tolak Pengajuan
                                 </button>
                             </form>
                         </div>

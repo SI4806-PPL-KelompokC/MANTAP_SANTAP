@@ -107,7 +107,10 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
             ->name('admin.food-submissions.approve');
-    });
+    
+    Route::post('/admin/food-submissions/{foodListing}/reject', [FoodSubmissionValidationController::class, 'reject'])
+        ->name('admin.food-submissions.reject');
+});
 
 // PBI-19–21 — Special Discount Ordering (Hafsya)
 Route::middleware(['auth', 'role:customer'])

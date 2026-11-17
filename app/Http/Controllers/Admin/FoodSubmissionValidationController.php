@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\FoodListing;
 use Illuminate\Contracts\View\View;
@@ -46,8 +47,44 @@ class FoodSubmissionValidationController extends Controller
                 ->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
         }
 
+       
         return redirect()
             ->route('admin.food-submissions.index')
             ->with('success', 'Pengajuan makanan berhasil disetujui.');
+    }
+
+    public function reject(Request $request, FoodListing $foodListing): RedirectResponse
+    {
+        $validated = $request->validate([
+            'revision_notes' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $rejected = DB::transaction(function () use ($foodListing, $validated) {
+            $listing = FoodListing::query()
+                ->whereKey($foodListing->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($listing->approval_status !== 'pending') {
+                return false;
+            }
+
+            $listing->update([
+                'approval_status' => 'rejected',
+                'revision_notes' => $validated['revision_notes'],
+            ]);
+
+            return true;
+        });
+
+        if (! $rejected) {
+            return redirect()
+                ->route('admin.food-submissions.index')
+                ->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
+        }
+
+        return redirect()
+            ->route('admin.food-submissions.index')
+            ->with('success', 'Pengajuan makanan berhasil ditolak.');
     }
 }

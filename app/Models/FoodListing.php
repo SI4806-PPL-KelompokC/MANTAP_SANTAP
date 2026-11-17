@@ -35,6 +35,7 @@ class FoodListing extends Model
         'photo',
         'mechanism',
         'approval_status',
+        'revision_notes',
         'status',
     ];
 
