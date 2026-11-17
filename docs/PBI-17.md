@@ -2,7 +2,7 @@
 
 Owner: Melita (PBI-16–18 — Donation Claim)  
 Sprint: 1  
-Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010, DEC-011  
+Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010. Kontrak schema klaim mengacu pada DEC-012 yang masih PROPOSED.
 
 ---
 

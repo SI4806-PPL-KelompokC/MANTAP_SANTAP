@@ -2,7 +2,7 @@
 
 Owner: Melita (PBI-16–18 — Donation Claim)  
 Sprint: 1  
-Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010, DEC-011  
+Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010. Kontrak schema klaim mengacu pada DEC-012 yang masih PROPOSED.
 
 ---
 
@@ -53,7 +53,7 @@ Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010, DEC-011
   - `app/Models/FoodListing.php`: Menambahkan relasi `donationClaims(): HasMany`.
   - `routes/web.php`: Menambahkan route grup prefix/resource untuk `donations` dan `donation-claims` bagi role `relawan`.
   - `resources/views/layouts/app.blade.php`: Menambahkan tautan navigasi `Donasi Makanan` dan `Klaim Saya` khusus untuk role `relawan`.
-  - `docs/TEAM_DECISIONS.md`: Mencatat DEC-011 (Skema Tabel donation_claims) dengan status `APPROVED`.
+  - `docs/TEAM_DECISIONS.md`: Mencatat DEC-012 (Skema Tabel donation_claims) dengan status `PROPOSED`.
 
 ---
 
