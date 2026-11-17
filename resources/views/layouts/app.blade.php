@@ -27,6 +27,9 @@
                             <a class="nav-link" href="{{ route('food-listings.index') }}" dusk="my-foods-link" @if(request()->routeIs('food-listings.index', 'food-listings.edit')) aria-current="page" @endif>Makanan Saya</a>
                             <a class="nav-link" href="{{ route('food-listings.create') }}" dusk="add-food-link" @if(request()->routeIs('food-listings.create')) aria-current="page" @endif>+ Tambah Makanan</a>
                         @endif
+                        @if(auth()->user()->role === 'customer')
+                            <a class="nav-link" href="{{ route('special-discounts.index') }}" dusk="customer-discounts-link" @if(request()->routeIs('special-discounts.*')) aria-current="page" @endif>Special Discount</a>
+                        @endif
                         @if(auth()->user()->role === 'relawan')
                             <a class="nav-link" href="{{ route('donations.index') }}" dusk="donations-link" @if(request()->routeIs('donations.*')) aria-current="page" @endif>Donasi Makanan</a>
                             <a class="nav-link" href="{{ route('donation-claims.index') }}" dusk="claims-link" @if(request()->routeIs('donation-claims.*')) aria-current="page" @endif>Klaim Saya</a>

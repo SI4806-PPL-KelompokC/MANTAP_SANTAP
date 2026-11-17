@@ -80,6 +80,19 @@ Route::middleware(['auth', 'role:vendor'])
             ->name('toggle-status');
     });
 
+// PBI-12 — Special Discount Customer Catalog & Detail (Queen)
+Route::middleware(['auth', 'role:customer'])
+    ->prefix('special-discounts')
+    ->name('special-discounts.')
+    ->group(function () {
+        Route::get('/', [SpecialDiscountController::class, 'customerIndex'])
+            ->name('index');
+
+        Route::get('/{foodListing}', [SpecialDiscountController::class, 'customerShow'])
+            ->whereNumber('foodListing')
+            ->name('show');
+    });
+
 // PBI-16 — Donation Claim (Melita)
 Route::middleware(['auth', 'role:relawan'])
     ->group(function () {
