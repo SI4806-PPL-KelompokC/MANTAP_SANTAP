@@ -402,5 +402,89 @@ class DonationClaimTest extends TestCase
         $this->assertEquals(1, $food->fresh()->available_quantity);
         $this->assertDatabaseCount('donation_claims', 1);
     }
+
+    public function test_relawan_can_view_comprehensive_claim_details_including_location_and_schedule(): void
+    {
+        $vendor = User::factory()->create([
+            'role' => 'vendor',
+            'name' => 'Warung Berkah Bu Siti',
+            'phone_number' => '081234567890',
+        ]);
+
+        $relawan = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Ayam Geprek Sambal Korek',
+            'description' => 'Paket makanan berat komplit lalapan dan tahu tempe',
+            'category' => 'Makanan Berat',
+            'pickup_location' => 'Jl. Gegerkalong Hilir No. 45, Bandung',
+            'pickup_time_start' => '14:00',
+            'pickup_time_end' => '16:30',
+            'expiry_date' => now()->addDays(2)->format('Y-m-d'),
+        ]);
+
+        $claim = DonationClaim::factory()->create([
+            'user_id' => $relawan->id,
+            'food_listing_id' => $food->id,
+            'quantity' => 6,
+            'status' => 'claimed',
+            'pickup_notes' => 'Akan membawa wadah kontainer sendiri',
+        ]);
+
+        $response = $this->actingAs($relawan)->get(route('donation-claims.show', $claim));
+
+        $response->assertOk();
+        $response->assertSee('Tanda Bukti Klaim Donasi');
+        $response->assertSee('#CLAIM-' . str_pad($claim->id, 5, '0', STR_PAD_LEFT));
+        $response->assertSee('Ayam Geprek Sambal Korek');
+        $response->assertSee('Paket makanan berat komplit lalapan dan tahu tempe');
+        $response->assertSee('Makanan Berat');
+        $response->assertSee('6 Porsi');
+        $response->assertSee('Warung Berkah Bu Siti');
+        $response->assertSee('081234567890');
+        $response->assertSee('14:00 - 16:30 WIB');
+        $response->assertSee('Jl. Gegerkalong Hilir No. 45, Bandung');
+        $response->assertSee('Akan membawa wadah kontainer sendiri');
+        $response->assertSee('Ketentuan Pengambilan Makanan');
+    }
+
+    public function test_relawan_sees_fallback_when_vendor_phone_is_empty(): void
+    {
+        $vendor = User::factory()->create([
+            'role' => 'vendor',
+            'phone_number' => null,
+        ]);
+
+        $relawan = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+        ]);
+
+        $claim = DonationClaim::factory()->create([
+            'user_id' => $relawan->id,
+            'food_listing_id' => $food->id,
+        ]);
+
+        $response = $this->actingAs($relawan)->get(route('donation-claims.show', $claim));
+
+        $response->assertOk();
+        $response->assertSee('Belum dicantumkan');
+    }
+
+    public function test_non_relawan_roles_cannot_view_claim_detail(): void
+    {
+        $relawan = User::factory()->create(['role' => 'relawan']);
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $claim = DonationClaim::factory()->create([
+            'user_id' => $relawan->id,
+        ]);
+
+        $this->actingAs($vendor)->get(route('donation-claims.show', $claim))->assertForbidden();
+        $this->actingAs($customer)->get(route('donation-claims.show', $claim))->assertForbidden();
+    }
 }
 

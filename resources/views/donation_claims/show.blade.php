@@ -1,21 +1,21 @@
 @extends('layouts.app')
-@section('title', 'Detail Klaim #' . $donationClaim->id)
+@section('title', 'Detail & Jadwal Pengambilan Klaim #' . $donationClaim->id)
 
 @section('content')
 <div class="row justify-content-center">
-    <div class="col-lg-8">
+    <div class="col-lg-9">
         <nav aria-label="breadcrumb" class="mb-3">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('donation-claims.index') }}">Riwayat Klaim</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Klaim #{{ $donationClaim->id }}</li>
+                <li class="breadcrumb-item active" aria-current="page">Klaim #{{ str_pad($donationClaim->id, 5, '0', STR_PAD_LEFT) }}</li>
             </ol>
         </nav>
 
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
             <div class="card-header bg-white border-bottom p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
-                    <h1 class="h4 fw-bold mb-0">Tanda Bukti Klaim Donasi</h1>
-                    <span class="text-secondary small">Kode Referensi: <strong>#CLAIM-{{ str_pad($donationClaim->id, 5, '0', STR_PAD_LEFT) }}</strong></span>
+                    <h1 class="h4 fw-bold mb-1">Tanda Bukti Klaim Donasi</h1>
+                    <span class="text-secondary small">Kode Referensi: <strong class="text-primary fs-6" dusk="claim-reference">#CLAIM-{{ str_pad($donationClaim->id, 5, '0', STR_PAD_LEFT) }}</strong></span>
                 </div>
                 <div>
                     @php
@@ -35,71 +35,138 @@
             </div>
 
             <div class="card-body p-4 p-md-5">
-                <div class="alert alert-info border-info-subtle d-flex align-items-center gap-2" role="alert">
-                    <span class="fs-5">ℹ️</span>
-                    <div>Tunjukkan bukti klaim ini kepada Vendor saat mengambil makanan di lokasi pengambilan.</div>
+                <div class="alert alert-info border-info-subtle d-flex align-items-center gap-2 mb-4" role="alert">
+                    <span class="fs-4">ℹ️</span>
+                    <div>
+                        <strong>Petunjuk:</strong> Tunjukkan kode referensi bukti klaim ini kepada pihak Vendor saat mengambil makanan di lokasi pengambilan.
+                    </div>
                 </div>
 
+                {{-- Informasi Makanan Donasi --}}
                 <div class="mb-4">
-                    <h2 class="h5 fw-bold mb-3 border-bottom pb-2">Informasi Makanan</h2>
-                    <div class="row g-3">
-                        <div class="col-sm-6">
-                            <span class="text-secondary small d-block">Nama Makanan:</span>
-                            <span class="fw-bold fs-6 text-dark" dusk="food-name">{{ $donationClaim->foodListing->name ?? '-' }}</span>
+                    <h2 class="h5 fw-bold mb-3 border-bottom pb-2">Informasi Makanan Donasi</h2>
+                    <div class="row g-4 align-items-center mb-3">
+                        @if($donationClaim->foodListing && $donationClaim->foodListing->photo)
+                            <div class="col-md-4">
+                                <img src="{{ asset('storage/' . $donationClaim->foodListing->photo) }}" 
+                                     alt="{{ $donationClaim->foodListing->name }}" 
+                                     class="img-fluid rounded-3 object-fit-cover w-100" 
+                                     style="max-height: 180px;" 
+                                     dusk="claim-food-photo">
+                            </div>
+                        @else
+                            <div class="col-md-3">
+                                <div class="bg-light rounded-3 d-flex align-items-center justify-content-center text-muted p-4 text-center" style="height: 140px;">
+                                    <span class="fs-1">🍲</span>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="{{ ($donationClaim->foodListing && $donationClaim->foodListing->photo) ? 'col-md-8' : 'col-md-9' }}">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="badge bg-success-subtle text-success-emphasis fw-semibold">Donasi Gratis</span>
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis" dusk="food-category">{{ $donationClaim->foodListing->category ?? '-' }}</span>
+                            </div>
+                            <h3 class="h5 fw-bold text-dark mb-1" dusk="food-name">{{ $donationClaim->foodListing->name ?? '-' }}</h3>
+                            <p class="text-secondary small mb-2" dusk="food-description">{{ $donationClaim->foodListing->description ?? '-' }}</p>
                         </div>
-                        <div class="col-sm-6">
-                            <span class="text-secondary small d-block">Kategori:</span>
-                            <span class="fw-semibold text-dark">{{ $donationClaim->foodListing->category ?? '-' }}</span>
-                        </div>
-                        <div class="col-sm-6">
+                    </div>
+
+                    <div class="row g-3 bg-light p-3 rounded-3">
+                        <div class="col-sm-4">
                             <span class="text-secondary small d-block">Jumlah Porsi Diklaim:</span>
-                            <span class="badge bg-primary fs-6 px-3 py-2" dusk="claim-quantity">{{ $donationClaim->quantity }} Porsi</span>
+                            <span class="badge bg-primary fs-6 px-3 py-2 mt-1" dusk="claim-quantity">{{ $donationClaim->quantity }} Porsi</span>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-4">
+                            <span class="text-secondary small d-block">Batas Kelayakan Konsumsi:</span>
+                            <strong class="text-dark fs-6 mt-1 d-block" dusk="food-expiry-date">
+                                {{ $donationClaim->foodListing && $donationClaim->foodListing->expiry_date ? \Carbon\Carbon::parse($donationClaim->foodListing->expiry_date)->translatedFormat('d F Y') : '-' }}
+                            </strong>
+                        </div>
+                        <div class="col-sm-4">
                             <span class="text-secondary small d-block">Waktu Klaim Dibuat:</span>
-                            <span class="fw-semibold text-dark">{{ $donationClaim->claimed_at ? \Carbon\Carbon::parse($donationClaim->claimed_at)->translatedFormat('d F Y, H:i') : '-' }}</span>
+                            <strong class="text-dark fs-6 mt-1 d-block" dusk="claim-timestamp">
+                                {{ $donationClaim->claimed_at ? \Carbon\Carbon::parse($donationClaim->claimed_at)->translatedFormat('d F Y, H:i') : '-' }}
+                            </strong>
                         </div>
                     </div>
                 </div>
 
+                {{-- Informasi Lokasi & Waktu Pengambilan --}}
                 <div class="mb-4">
-                    <h2 class="h5 fw-bold mb-3 border-bottom pb-2">Informasi Pengambilan</h2>
+                    <h2 class="h5 fw-bold mb-3 border-bottom pb-2">Informasi & Lokasi Pengambilan</h2>
                     <div class="row g-3">
-                        <div class="col-sm-6">
-                            <span class="text-secondary small d-block">Penyedia Makanan (Vendor):</span>
-                            <strong class="text-dark">{{ $donationClaim->foodListing->user->name ?? 'Vendor' }}</strong>
-                            @if(!empty($donationClaim->foodListing->user->phone_number))
-                                <div class="small text-secondary">Telp: {{ $donationClaim->foodListing->user->phone_number }}</div>
-                            @endif
-                        </div>
-                        <div class="col-sm-6">
-                            <span class="text-secondary small d-block">Jadwal Jam Pengambilan:</span>
-                            <strong class="text-dark">
-                                {{ substr($donationClaim->foodListing->pickup_time_start, 0, 5) }} - {{ substr($donationClaim->foodListing->pickup_time_end, 0, 5) }}
-                            </strong>
-                        </div>
-                        <div class="col-12">
-                            <span class="text-secondary small d-block">Lokasi Pengambilan:</span>
-                            <div class="p-3 bg-light rounded-3 mt-1 fw-semibold text-dark" dusk="pickup-location">
-                                {{ $donationClaim->foodListing->pickup_location ?? '-' }}
+                        <div class="col-md-6">
+                            <div class="card h-100 border border-light-subtle rounded-3 p-3">
+                                <span class="text-secondary small d-block mb-1">Penyedia Makanan (Vendor):</span>
+                                <strong class="fs-6 text-dark mb-1 d-block" dusk="vendor-name">{{ $donationClaim->foodListing->user->name ?? 'Vendor' }}</strong>
+                                <div class="small text-secondary" dusk="vendor-phone">
+                                    <strong>No. Telepon / WhatsApp:</strong> 
+                                    @if(!empty($donationClaim->foodListing->user->phone_number))
+                                        <span class="text-dark">{{ $donationClaim->foodListing->user->phone_number }}</span>
+                                    @else
+                                        <span class="text-muted font-italic">Belum dicantumkan</span>
+                                    @endif
+                                </div>
                             </div>
                         </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border border-light-subtle rounded-3 p-3">
+                                <span class="text-secondary small d-block mb-1">Jadwal Jam Pengambilan:</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fs-4">⏰</span>
+                                    <div>
+                                        <strong class="fs-6 text-dark d-block" dusk="pickup-schedule">
+                                            {{ substr($donationClaim->foodListing->pickup_time_start, 0, 5) }} - {{ substr($donationClaim->foodListing->pickup_time_end, 0, 5) }} WIB
+                                        </strong>
+                                        <span class="small text-secondary">Harap mengambil tepat pada rentang waktu ini</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="card border border-light-subtle rounded-3 p-3">
+                                <span class="text-secondary small d-block mb-1">Alamat Titik Temu / Lokasi Pengambilan:</span>
+                                <div class="d-flex align-items-start gap-2">
+                                    <span class="fs-4 text-primary">📍</span>
+                                    <div class="fw-semibold text-dark fs-6" dusk="pickup-location">
+                                        {{ $donationClaim->foodListing->pickup_location ?? '-' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         @if($donationClaim->pickup_notes)
                             <div class="col-12">
-                                <span class="text-secondary small d-block">Catatan Pengambilan Anda:</span>
-                                <div class="p-3 bg-light rounded-3 mt-1 text-secondary" dusk="pickup-notes">
-                                    {{ $donationClaim->pickup_notes }}
+                                <div class="p-3 bg-light rounded-3 border-start border-primary border-3">
+                                    <span class="text-secondary small d-block fw-semibold">Catatan Pengambilan Anda:</span>
+                                    <div class="text-dark small mt-1" dusk="pickup-notes">
+                                        {{ $donationClaim->pickup_notes }}
+                                    </div>
                                 </div>
                             </div>
                         @endif
                     </div>
                 </div>
 
+                {{-- Ketentuan Pengambilan --}}
+                <div class="card bg-light border-0 rounded-3 p-4 mb-4" dusk="pickup-guidelines">
+                    <h3 class="h6 fw-bold mb-2">Ketentuan Pengambilan Makanan:</h3>
+                    <ul class="small text-secondary mb-0 ps-3">
+                        <li>Pastikan tiba di lokasi vendor sesuai rentang jadwal pengambilan (<strong>{{ substr($donationClaim->foodListing->pickup_time_start, 0, 5) }} - {{ substr($donationClaim->foodListing->pickup_time_end, 0, 5) }} WIB</strong>).</li>
+                        <li>Tunjukkan kode referensi klaim <strong>#CLAIM-{{ str_pad($donationClaim->id, 5, '0', STR_PAD_LEFT) }}</strong> kepada vendor untuk verifikasi data.</li>
+                        <li>Periksa kondisi dan kemasan makanan sebelum meninggalkan lokasi. Batas konsumsi makanan: <strong>{{ \Carbon\Carbon::parse($donationClaim->foodListing->expiry_date)->translatedFormat('d F Y') }}</strong>.</li>
+                        <li>Bawalah tas atau kontainer makanan sendiri guna mempermudah proses mobilisasi dan distribusi.</li>
+                    </ul>
+                </div>
+
                 <div class="d-flex flex-wrap gap-2 pt-3 border-top">
-                    <a href="{{ route('donation-claims.index') }}" class="btn btn-outline-secondary px-4">
+                    <a href="{{ route('donation-claims.index') }}" class="btn btn-outline-secondary px-4" dusk="back-to-claims-btn">
                         ← Kembali ke Riwayat
                     </a>
-                    <a href="{{ route('donations.index') }}" class="btn btn-primary px-4 ms-auto">
+                    <a href="{{ route('donations.index') }}" class="btn btn-primary px-4 ms-auto" dusk="browse-more-donations-btn">
                         Cari Donasi Lainnya
                     </a>
                 </div>
@@ -108,4 +175,3 @@
     </div>
 </div>
 @endsection
-
