@@ -136,6 +136,41 @@ class FoodListingController extends Controller
             ->with('success', 'Informasi makanan surplus berhasil diperbarui.');
     }
 
+    /**
+     * PBI-06 — Membatalkan makanan surplus yang sudah tidak tersedia.
+     *
+     * Hanya mengubah `status` menjadi `cancelled`. Karena klaim donasi dan pemesanan
+     * hanya menerima listing berstatus `active`, listing yang dibatalkan tidak dapat
+     * diproses lebih lanjut. Stok, approval_status, klaim, dan order yang sudah ada tidak diubah.
+     */
+    public function cancel(Request $request, FoodListing $foodListing): RedirectResponse
+    {
+        $this->authorizeOwner($request, $foodListing);
+
+        $cancelled = DB::transaction(function () use ($foodListing) {
+            $locked = FoodListing::whereKey($foodListing->id)->lockForUpdate()->first();
+
+            if (! $locked || ! $this->isCancellable($locked)) {
+                return false;
+            }
+
+            $locked->status = 'cancelled';
+            $locked->save();
+
+            return true;
+        });
+
+        if (! $cancelled) {
+            return redirect()
+                ->route('food-listings.index')
+                ->with('error', 'Makanan surplus ini sudah selesai atau sudah dibatalkan sehingga tidak dapat dibatalkan lagi.');
+        }
+
+        return redirect()
+            ->route('food-listings.index')
+            ->with('success', 'Makanan surplus berhasil dibatalkan dan tidak dapat diproses lebih lanjut.');
+    }
+
     private function authorizeOwner(Request $request, FoodListing $foodListing): void
     {
         abort_unless($foodListing->user_id === $request->user()->id, 403);
@@ -144,6 +179,14 @@ class FoodListingController extends Controller
     private function isEditable(FoodListing $foodListing): bool
     {
         return $foodListing->approval_status === 'pending' && $foodListing->status === 'pending';
+    }
+
+    /**
+     * Listing dapat dibatalkan selama belum selesai (completed) atau belum dibatalkan.
+     */
+    private function isCancellable(FoodListing $foodListing): bool
+    {
+        return in_array($foodListing->status, ['pending', 'active'], true);
     }
 
     private function notEditableResponse(): RedirectResponse

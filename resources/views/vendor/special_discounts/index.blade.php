@@ -44,7 +44,8 @@
                             <th scope="col">Porsi Tersedia</th>
                             <th scope="col">Batas Konsumsi</th>
                             <th scope="col">Validasi Admin</th>
-                            <th scope="col" class="pe-4">Status</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="pe-4 text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -97,7 +98,7 @@
                                         <span class="badge bg-danger-subtle text-danger-emphasis">Ditolak</span>
                                     @endif
                                 </td>
-                                <td class="pe-4">
+                                <td>
                                     @if($item->status === 'active')
                                         <span class="badge bg-success">Aktif</span>
                                     @elseif($item->status === 'pending')
@@ -107,6 +108,30 @@
                                     @elseif($item->status === 'cancelled')
                                         <span class="badge bg-dark">Nonaktif</span>
                                     @endif
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        @if($item->status !== 'completed')
+                                            <a href="{{ route('vendor.special-discounts.edit', $item) }}" class="btn btn-sm btn-outline-primary" dusk="edit-discount-{{ $item->id }}" title="Ubah Penawaran">
+                                                Ubah
+                                            </a>
+                                            <form method="POST" action="{{ route('vendor.special-discounts.toggle-status', $item) }}" class="d-inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                @if($item->status === 'cancelled')
+                                                    <button type="submit" class="btn btn-sm btn-outline-success" dusk="toggle-discount-{{ $item->id }}" title="Aktifkan Kembali">
+                                                        Aktifkan
+                                                    </button>
+                                                @else
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" dusk="toggle-discount-{{ $item->id }}" title="Nonaktifkan Penawaran" onclick="return confirm('Apakah Anda yakin ingin menonaktifkan penawaran ini?')">
+                                                        Nonaktifkan
+                                                    </button>
+                                                @endif
+                                            </form>
+                                        @else
+                                            <span class="text-muted small">Selesai</span>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

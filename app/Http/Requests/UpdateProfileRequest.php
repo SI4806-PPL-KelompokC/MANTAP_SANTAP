@@ -13,10 +13,14 @@ class UpdateProfileRequest extends FormRequest
 
     public function rules(): array
     {
+        $isVendor = $this->user()?->role === 'vendor';
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'phone_number' => ['sometimes', 'nullable', 'string', 'max:30'],
             'address' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'vendor_name' => $isVendor ? ['sometimes', 'nullable', 'string', 'max:255'] : ['prohibited'],
+            'vendor_address' => $isVendor ? ['sometimes', 'nullable', 'string', 'max:2000'] : ['prohibited'],
         ];
     }
 
@@ -30,6 +34,12 @@ class UpdateProfileRequest extends FormRequest
             'phone_number.max' => 'Nomor telepon maksimal 30 karakter.',
             'address.string' => 'Alamat harus berupa teks.',
             'address.max' => 'Alamat maksimal 2000 karakter.',
+            'vendor_name.string' => 'Nama usaha harus berupa teks.',
+            'vendor_name.max' => 'Nama usaha maksimal 255 karakter.',
+            'vendor_name.prohibited' => 'Data usaha hanya dapat diisi oleh Vendor.',
+            'vendor_address.string' => 'Alamat usaha harus berupa teks.',
+            'vendor_address.max' => 'Alamat usaha maksimal 2000 karakter.',
+            'vendor_address.prohibited' => 'Data usaha hanya dapat diisi oleh Vendor.',
         ];
     }
 }

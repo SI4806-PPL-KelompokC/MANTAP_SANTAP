@@ -298,9 +298,7 @@ Shared resource terdampak: migration database, model `DonationClaim`, model `Foo
 
 ---
 
-# Template Keputusan Baru
-
-## DEC- 012 — Food Submission Approval Transition
+# DEC-013 — Food Submission Approval Transition
 
 **Status:** APPROVED  
 **Tanggal:** 2026-11-06
@@ -340,3 +338,92 @@ PBI 10-18
 ### Risiko
 
 ...
+
+---
+
+# DEC-014 — Profile Completeness
+
+**Status:** APPROVED
+**Tanggal:** 17 November 2026
+**Persetujuan:** Alil, untuk implementasi PBI-03.
+
+## Decision
+
+Field wajib untuk status profil lengkap:
+
+- Vendor: name, email, phone_number, vendor_name, vendor_address.
+- Customer: name, email, phone_number.
+- Relawan: name, email, phone_number.
+- Admin: name, email.
+
+Role harus valid sesuai DEC-001 dan tidak dapat diedit melalui profil. Email mengikuti aturan read-only DEC-003. users.address tetap opsional.
+
+Completeness dihitung dari data aktual, tanpa boolean tersimpan. Pengosongan field wajib melalui PBI-02 dapat mengembalikan status menjadi belum lengkap. Status kelengkapan digunakan pada halaman profil, tanpa global completion gate atau perubahan status transaksi.
+
+## Dampak
+
+PBI-01–03, User, controller/request/views profil, dan pengujian profil.
+
+---
+
+# DEC-015 — Vendor Profile
+
+**Status:** APPROVED
+**Tanggal:** 17 November 2026
+**Persetujuan:** Alil, untuk implementasi PBI-03.
+
+## Decision
+
+Gunakan satu tabel vendor_profiles dengan id, user_id (unique FK ke users.id), vendor_name (nullable), vendor_address (nullable), created_at, dan updated_at.
+
+Satu akun Vendor memiliki paling banyak satu Vendor Profile. Gunakan relasi Eloquent satu-ke-satu. Data usaha disimpan pada vendor_profiles. Kontrak dan business logic food listing, special discount, donation, claim, dan order tetap mengikuti keputusan masing-masing.
+
+## Dampak
+
+PBI-03, migration baru vendor_profiles, model VendorProfile, relasi User, form profil Vendor, dan pengujian. Penerapan migration diperlukan sebelum halaman profil Vendor digunakan.
+
+
+---
+
+# DEC-016 — Klaim Donasi Berbasis Porsi
+
+**Status:** APPROVED
+**Tanggal:** 17 November 2026
+**Persetujuan:** Alil, Project Manager SANTAP.
+**Sifat:** Refinement permanen terhadap proposal, bukan aturan sementara Sprint 1.
+
+## Konteks dan hubungan keputusan
+
+Proposal UC-04 menggambarkan pencegahan klaim terhadap donasi yang sudah diklaim relawan lain. PM menyetujui model berbasis porsi yang digunakan aplikasi: beberapa relawan berbeda dapat menerima alokasi dari listing yang sama selama stok mencukupi. Untuk perilaku tersebut, keputusan ini menjadi acuan refinement resmi.
+
+Nomor DEC-001 sampai DEC-015 dan referensi dokumentasi telah diperiksa sebelum penambahan; DEC-016 belum digunakan. DEC-012 tetap PROPOSED untuk kontrak schema donation_claims yang lebih luas, dan DEC-006 tetap PROPOSED untuk Volunteer Verification. Keputusan ini tidak mengubah status atau mengesahkan seluruh isi keputusan lain.
+
+## Decision
+
+1. Satu listing donasi boleh diklaim oleh beberapa relawan berbeda.
+2. Setiap relawan dapat mengklaim sejumlah porsi yang tersedia.
+3. Total porsi yang dialokasikan melalui klaim berhasil tidak boleh melebihi stok tersedia. Pengecekan dan pengurangan stok harus menjaga integritas data, termasuk saat permintaan bersamaan.
+4. Klaim aktif duplikat dari relawan yang sama untuk listing yang sama harus ditolak tanpa membuat klaim atau mengurangi stok tambahan.
+5. Donasi yang tidak memenuhi syarat ketersediaan tidak boleh diklaim. Eligibility pada implementasi saat ini adalah mechanism donation, approval_status approved, status active, available_quantity lebih dari nol, dan expiry_date tidak lampau. Jumlah klaim harus integer positif dan tidak melampaui sisa stok.
+6. Verifikasi relawan berdasarkan organisasi merupakan mekanisme terpisah dan belum diimplementasikan sebagai persyaratan klaim. Jangan menambahkan gate organisasi untuk pengujian atau implementasi klaim atas dasar keputusan ini.
+7. Refinement ini berlaku sebagai kontrak perilaku seterusnya sampai diganti oleh keputusan resmi, bukan pengecualian sementara Sprint 1.
+
+## Audit kesesuaian dan gap
+
+DonationClaimController menggunakan transaction dan lockForUpdate pada listing, mengurangi quantity per klaim, dan memungkinkan relawan berbeda mengambil porsi tersisa. Backend dan UI menolak duplikat saat status klaim existing adalah claimed. Struktur tersebut selaras dengan model parsial yang disetujui, tetapi audit ini tidak menjalankan pengujian.
+
+Implementasi mendefinisikan duplikat aktif hanya melalui status claimed. Jika picked_up atau distributed juga dimaksudkan sebagai aktif dalam lifecycle berikutnya, pemeriksaan existing belum mencakupnya. Ini gap cakupan/definisi yang harus ditindaklanjuti bersama PM, bukan persetujuan mengubah lifecycle sepihak. Perilaku re-claim setelah cancelled/completed dan aturan restock tidak ditetapkan ulang oleh keputusan ini.
+
+Pengujian dua relawan existing melakukan request berurutan. Keamanan request simultan belum terbukti; transaction/locking yang terlihat pada kode bukan pengganti bukti concurrency MySQL. Perbedaan ekspresi tanggal pada list/detail/store memerlukan BVA kemarin/hari ini/besok. Tidak ada kode atau schema yang diubah untuk menutup gap melalui pencatatan keputusan ini.
+
+## Dampak
+
+PBI-13–18, terutama klaim PBI-16, pencegahan duplikat PBI-17, detail PBI-18, dan monitoring ketersediaan PBI-15.
+
+Resource terkait: DonationClaimController, StoreDonationClaimRequest, DonationClaim/FoodListing, tabel donation_claims dan food_listings, UI donation/klaim, serta Feature/Dusk/integration tests. Tidak ada migration atau persetujuan schema baru yang diterapkan melalui keputusan ini.
+
+Panduan eksekusi dan expected result parsial F18–F21: [TESTING_GUIDELINES.md](TESTING_GUIDELINES.md). Referensi DEC-012 pada dokumentasi PBI-16/17 tetap merujuk schema PROPOSED; perilaku klaim parsial mengikuti DEC-016.
+
+## Risiko dan batasan
+
+PBI-18 masih PENDING menurut PM meskipun sebagian view tersedia. Pembuktian simultan, definisi aktif lintas lifecycle, dan penyelarasan schema tetap harus dilaporkan terpisah. Status listing completed akibat stok habis tidak membuktikan pengambilan atau penyaluran telah selesai.

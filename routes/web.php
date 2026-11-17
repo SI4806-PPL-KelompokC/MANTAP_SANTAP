@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
@@ -47,9 +46,14 @@ Route::middleware(['auth', 'role:vendor'])
         Route::put('/{foodListing}', [FoodListingController::class, 'update'])
             ->whereNumber('foodListing')
             ->name('update');
+
+        // PBI-06 — Batalkan makanan surplus (Michael)
+        Route::patch('/{foodListing}/cancel', [FoodListingController::class, 'cancel'])
+            ->whereNumber('foodListing')
+            ->name('cancel');
     });
 
-// PBI-10 — Special Discount (Queen)
+// PBI-10 & PBI-11 — Special Discount (Queen)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/special-discounts')
     ->name('vendor.special-discounts.')
@@ -62,6 +66,18 @@ Route::middleware(['auth', 'role:vendor'])
 
         Route::post('/', [SpecialDiscountController::class, 'store'])
             ->name('store');
+
+        Route::get('/{foodListing}/edit', [SpecialDiscountController::class, 'edit'])
+            ->whereNumber('foodListing')
+            ->name('edit');
+
+        Route::put('/{foodListing}', [SpecialDiscountController::class, 'update'])
+            ->whereNumber('foodListing')
+            ->name('update');
+
+        Route::patch('/{foodListing}/toggle-status', [SpecialDiscountController::class, 'toggleStatus'])
+            ->whereNumber('foodListing')
+            ->name('toggle-status');
     });
 
 // PBI-16 — Donation Claim (Melita)

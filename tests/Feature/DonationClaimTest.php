@@ -275,5 +275,132 @@ class DonationClaimTest extends TestCase
         $response->assertSee('Toko Roti Sedap, Lt. 1');
         $response->assertSee('Catatan jemput cepat');
     }
+
+    public function test_relawan_cannot_claim_same_donation_multiple_times_while_pending_claimed(): void
+    {
+        $relawan = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'mechanism' => 'donation',
+            'initial_quantity' => 20,
+            'available_quantity' => 20,
+            'status' => 'active',
+        ]);
+
+        // Klaim pertama berhasil
+        $this->actingAs($relawan)->post(route('donation-claims.store', $food), [
+            'quantity' => 5,
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseCount('donation_claims', 1);
+        $this->assertEquals(15, $food->fresh()->available_quantity);
+
+        // Percobaan klaim kedua oleh relawan yang sama pada makanan yang sama saat klaim pertama masih 'claimed'
+        $responseSecond = $this->actingAs($relawan)->post(route('donation-claims.store', $food), [
+            'quantity' => 3,
+        ]);
+
+        $responseSecond->assertSessionHasErrors('quantity');
+        $this->assertDatabaseCount('donation_claims', 1);
+        $this->assertEquals(15, $food->fresh()->available_quantity);
+    }
+
+    public function test_relawan_can_claim_again_if_previous_claim_was_cancelled(): void
+    {
+        $relawan = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'mechanism' => 'donation',
+            'available_quantity' => 10,
+            'status' => 'active',
+        ]);
+
+        DonationClaim::factory()->cancelled()->create([
+            'user_id' => $relawan->id,
+            'food_listing_id' => $food->id,
+        ]);
+
+        $response = $this->actingAs($relawan)->post(route('donation-claims.store', $food), [
+            'quantity' => 2,
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseCount('donation_claims', 2);
+    }
+
+    public function test_relawan_can_claim_again_if_previous_claim_was_completed(): void
+    {
+        $relawan = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'mechanism' => 'donation',
+            'available_quantity' => 10,
+            'status' => 'active',
+        ]);
+
+        DonationClaim::factory()->completed()->create([
+            'user_id' => $relawan->id,
+            'food_listing_id' => $food->id,
+        ]);
+
+        $response = $this->actingAs($relawan)->post(route('donation-claims.store', $food), [
+            'quantity' => 2,
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseCount('donation_claims', 2);
+    }
+
+    public function test_donation_show_page_displays_active_claim_warning_when_relawan_already_claimed(): void
+    {
+        $relawan = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'name' => 'Kue Kotak Pagi',
+            'available_quantity' => 10,
+        ]);
+
+        DonationClaim::factory()->create([
+            'user_id' => $relawan->id,
+            'food_listing_id' => $food->id,
+            'quantity' => 3,
+            'status' => 'claimed',
+        ]);
+
+        $response = $this->actingAs($relawan)->get(route('donations.show', $food));
+
+        $response->assertOk();
+        $response->assertSee('Anda Sudah Memiliki Klaim Aktif');
+        $response->assertSee('Lihat Tanda Bukti Klaim Anda');
+        $response->assertDontSee('Konfirmasi Klaim Donasi');
+    }
+
+    public function test_two_relawan_cannot_oversell_available_quantity(): void
+    {
+        $relawan1 = User::factory()->create(['role' => 'relawan']);
+        $relawan2 = User::factory()->create(['role' => 'relawan']);
+
+        $food = FoodListing::factory()->approved()->create([
+            'mechanism' => 'donation',
+            'available_quantity' => 5,
+            'status' => 'active',
+        ]);
+
+        // Relawan 1 klaim 4 porsi (berhasil, sisa 1)
+        $this->actingAs($relawan1)->post(route('donation-claims.store', $food), [
+            'quantity' => 4,
+        ])->assertSessionHas('success');
+
+        $this->assertEquals(1, $food->fresh()->available_quantity);
+
+        // Relawan 2 klaim 2 porsi (gagal karena sisa hanya 1)
+        $responseRelawan2 = $this->actingAs($relawan2)->post(route('donation-claims.store', $food), [
+            'quantity' => 2,
+        ]);
+
+        $responseRelawan2->assertSessionHasErrors('quantity');
+        $this->assertEquals(1, $food->fresh()->available_quantity);
+        $this->assertDatabaseCount('donation_claims', 1);
+    }
 }
 

@@ -35,21 +35,27 @@ class DonationClaimController extends Controller
      */
     public function showDonation(FoodListing $foodListing): View
     {
-        abort_unless(
-            $foodListing->mechanism === 'donation' &&
-            $foodListing->approval_status === 'approved' &&
-            $foodListing->status === 'active' &&
-            $foodListing->available_quantity > 0,
-            404
+       abort_unless(
+    $foodListing->mechanism === 'donation' &&
+    $foodListing->approval_status === 'approved' &&
+    $foodListing->status === 'active' &&
+    $foodListing->available_quantity > 0 &&
+    $foodListing->expiry_date->toDateString() >= now()->toDateString(),
+    404
         );
 
         $foodListing->load('user');
 
-        return view('donations.show', compact('foodListing'));
+        $existingClaim = DonationClaim::where('food_listing_id', $foodListing->id)
+            ->where('user_id', auth()->id())
+            ->where('status', 'claimed')
+            ->first();
+
+        return view('donations.show', compact('foodListing', 'existingClaim'));
     }
 
     /**
-     * Menyimpan klaim donasi secara atomic dan memotong available_quantity.
+     * Menyimpan klaim donasi secara atomic, mencegah klaim ganda, dan memotong available_quantity.
      */
     public function store(StoreDonationClaimRequest $request, FoodListing $foodListing): RedirectResponse
     {
@@ -61,14 +67,28 @@ class DonationClaimController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Mencegah klaim ganda oleh relawan yang sama pada makanan yang sama
+            $alreadyClaimed = DonationClaim::where('food_listing_id', $lockedListing->id)
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'claimed')
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyClaimed) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'Anda sudah memiliki klaim aktif untuk makanan donasi ini yang sedang menunggu pengambilan.',
+                ]);
+            }
+
             if (
                 $lockedListing->mechanism !== 'donation' ||
                 $lockedListing->approval_status !== 'approved' ||
                 $lockedListing->status !== 'active' ||
+                $lockedListing->available_quantity <= 0 ||
                 $lockedListing->expiry_date < now()->toDateString()
             ) {
                 throw ValidationException::withMessages([
-                    'quantity' => 'Makanan donasi ini sudah tidak tersedia untuk diklaim.',
+                    'quantity' => 'Makanan donasi ini sudah tidak tersedia atau sudah habis diklaim.',
                 ]);
             }
 
