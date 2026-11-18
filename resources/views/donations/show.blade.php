@@ -52,50 +52,70 @@
                         </div>
 
                         <div class="border-top pt-4">
-                            <h2 class="h5 fw-bold mb-3">Formulir Klaim Donasi</h2>
-                            <form method="POST" action="{{ route('donation-claims.store', $foodListing) }}" novalidate>
-                                @csrf
-
-                                <div class="mb-3">
-                                    <label for="quantity" class="form-label fw-semibold">Jumlah Porsi yang Diklaim <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <input type="number" 
-                                               class="form-control @error('quantity') is-invalid @enderror" 
-                                               id="quantity" 
-                                               name="quantity" 
-                                               value="{{ old('quantity', 1) }}" 
-                                               min="1" 
-                                               max="{{ $foodListing->available_quantity }}" 
-                                               dusk="input-quantity"
-                                               required>
-                                        <span class="input-group-text">porsi</span>
-                                        @error('quantity')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
+                            @if(!empty($existingClaim))
+                                <div class="alert alert-warning border-warning-subtle p-3 rounded-3 mb-4" role="alert" dusk="active-claim-alert">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <span class="fs-4">⚠️</span>
+                                        <div>
+                                            <h3 class="h6 fw-bold mb-1">Anda Sudah Memiliki Klaim Aktif</h3>
+                                            <p class="small text-secondary mb-3">
+                                                Anda telah mengklaim <strong>{{ $existingClaim->quantity }} porsi</strong> dari donasi ini yang saat ini sedang menunggu pengambilan. Untuk menghindari penumpukan tiket dan konflik di lokasi vendor, sistem tidak mengizinkan klaim ganda.
+                                            </p>
+                                            <a href="{{ route('donation-claims.show', $existingClaim) }}" class="btn btn-sm btn-primary" dusk="view-existing-claim-btn">
+                                                Lihat Tanda Bukti Klaim Anda (#CLAIM-{{ str_pad($existingClaim->id, 5, '0', STR_PAD_LEFT) }})
+                                            </a>
+                                        </div>
                                     </div>
-                                    <div class="form-text">Maksimal porsi yang dapat diklaim saat ini: {{ $foodListing->available_quantity }} porsi.</div>
                                 </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{{ route('donations.index') }}" class="btn btn-outline-secondary px-4">← Kembali ke Daftar Donasi</a>
+                                </div>
+                            @else
+                                <h2 class="h5 fw-bold mb-3">Formulir Klaim Donasi</h2>
+                                <form method="POST" action="{{ route('donation-claims.store', $foodListing) }}" novalidate>
+                                    @csrf
 
-                                <div class="mb-4">
-                                    <label for="pickup_notes" class="form-label fw-semibold">Catatan Pengambilan (Opsional)</label>
-                                    <textarea class="form-control @error('pickup_notes') is-invalid @enderror" 
-                                              id="pickup_notes" 
-                                              name="pickup_notes" 
-                                              rows="2" 
-                                              placeholder="Contoh: Estimasi tiba pukul 17:30, membawa kontainer makanan sendiri"
-                                              dusk="input-notes">{{ old('pickup_notes') }}</textarea>
+                                    <div class="mb-3">
+                                        <label for="quantity" class="form-label fw-semibold">Jumlah Porsi yang Diklaim <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <input type="number" 
+                                                   class="form-control @error('quantity') is-invalid @enderror" 
+                                                   id="quantity" 
+                                                   name="quantity" 
+                                                   value="{{ old('quantity', 1) }}" 
+                                                   min="1" 
+                                                   max="{{ $foodListing->available_quantity }}" 
+                                                   dusk="input-quantity"
+                                                   required>
+                                            <span class="input-group-text">porsi</span>
+                                            @error('quantity')
+                                                <div class="invalid-feedback">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+                                        <div class="form-text">Maksimal porsi yang dapat diklaim saat ini: {{ $foodListing->available_quantity }} porsi.</div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label for="pickup_notes" class="form-label fw-semibold">Catatan Pengambilan (Opsional)</label>
+                                        <textarea class="form-control @error('pickup_notes') is-invalid @enderror" 
+                                                  id="pickup_notes" 
+                                                  name="pickup_notes" 
+                                                  rows="2" 
+                                                  placeholder="Contoh: Estimasi tiba pukul 17:30, membawa kontainer makanan sendiri"
+                                                  dusk="input-notes">{{ old('pickup_notes') }}</textarea>
                                     @error('pickup_notes')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
-                                </div>
+                                    </div>
 
-                                <div class="d-flex gap-2">
-                                    <a href="{{ route('donations.index') }}" class="btn btn-outline-secondary px-4">Batal</a>
-                                    <button type="submit" class="btn btn-primary px-4" dusk="submit-claim">
-                                        Konfirmasi Klaim Donasi
-                                    </button>
-                                </div>
-                            </form>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ route('donations.index') }}" class="btn btn-outline-secondary px-4">Batal</a>
+                                        <button type="submit" class="btn btn-primary px-4" dusk="submit-claim">
+                                            Konfirmasi Klaim Donasi
+                                        </button>
+                                    </div>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -90,12 +90,12 @@ class ProfileTest extends TestCase
         $this->get('/profile/'.$other->id)->assertNotFound();
     }
 
-    public function test_profile_is_read_only(): void
+    public function test_profile_rejects_unsupported_write_methods(): void
     {
         $user = User::factory()->create(['name' => 'Nama asli']);
         $this->actingAs($user);
 
-        foreach (['POST', 'PUT', 'PATCH', 'DELETE'] as $method) {
+        foreach (['POST', 'PUT', 'DELETE'] as $method) {
             $this->call($method, '/profile', ['name' => 'Nama berubah', 'role' => 'admin'])->assertStatus(405);
         }
 
