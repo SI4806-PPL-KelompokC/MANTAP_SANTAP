@@ -6,6 +6,7 @@ use App\Http\Controllers\FoodListingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
+use App\Http\Controllers\VendorDonationController;
 use Illuminate\Support\Facades\Route;
 
 // Homepage
@@ -92,6 +93,16 @@ Route::middleware(['auth', 'role:customer'])
             ->whereNumber('foodListing')
             ->name('show');
     });
+
+ // PBI 13-15 - Pengembangan Pengelolaan Donasi (Farhan)
+ // PBI-13–15 — Donation Management (Farhan)
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor/donations')
+    ->name('vendor.donations.')
+    ->group(function () {
+        Route::get('/', [VendorDonationController::class, 'index'])
+            ->name('index');
+    });   
 
 // PBI-16 — Donation Claim (Melita)
 Route::middleware(['auth', 'role:relawan'])

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,73 +9,215 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-    <a class="skip-link btn btn-primary" href="#main-content">Lewati ke konten</a>
-    <nav class="navbar navbar-expand-md border-bottom" aria-label="Navigasi utama">
+    <a class="skip-link btn btn-primary" href="#main-content">
+        Lewati ke konten
+    </a>
+
+    <nav class="navbar navbar-expand-md border-bottom"
+         aria-label="Navigasi utama">
         <div class="container">
-            <a class="navbar-brand fs-4" href="{{ url('/') }}">SANTAP</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#account-navigation"
-                aria-controls="account-navigation" aria-expanded="false" aria-label="Buka navigasi" dusk="navbar-toggle">
+            <a class="navbar-brand fs-4" href="{{ url('/') }}">
+                SANTAP
+            </a>
+
+            <button
+                class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#account-navigation"
+                aria-controls="account-navigation"
+                aria-expanded="false"
+                aria-label="Buka navigasi"
+                dusk="navbar-toggle">
                 <span class="navbar-toggler-icon"></span>
             </button>
+
             <div class="collapse navbar-collapse" id="account-navigation">
                 <div class="navbar-nav ms-auto align-items-md-center gap-2 py-2 py-md-0">
+
                     @guest
-                        <a class="nav-link" href="{{ route('login') }}">Masuk</a>
-                        <a class="btn btn-primary" href="{{ route('register') }}">Daftar</a>
+                        <a class="nav-link" href="{{ route('login') }}">
+                            Masuk
+                        </a>
+                        <a class="btn btn-primary" href="{{ route('register') }}">
+                            Daftar
+                        </a>
                     @else
-                        <a class="nav-link" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+
+                        {{-- Shared Dashboard --}}
+                        <a class="nav-link"
+                           href="{{ route('dashboard') }}"
+                           @if(request()->routeIs('dashboard'))
+                               aria-current="page"
+                           @endif>
+                            Dashboard
+                        </a>
+
+                        {{-- Admin --}}
                         @if(auth()->user()->role === 'admin')
-                            <a class="nav-link" href="{{ route('admin.food-submissions.index') }}" dusk="admin-submissions-link" @if(request()->routeIs('admin.food-submissions.*')) aria-current="page" @endif>Validasi Pengajuan</a>
+                            <a class="nav-link"
+                               href="{{ route('admin.food-submissions.index') }}"
+                               dusk="admin-submissions-link"
+                               @if(request()->routeIs('admin.food-submissions.*'))
+                                   aria-current="page"
+                               @endif>
+                                Validasi Pengajuan
+                            </a>
                         @endif
+
+                        {{-- Vendor --}}
                         @if(auth()->user()->role === 'vendor')
-                            <a class="nav-link" href="{{ route('food-listings.index') }}" dusk="my-foods-link" @if(request()->routeIs('food-listings.*') && !request()->routeIs('food-listings.create')) aria-current="page" @endif>Makanan Saya</a>
-                            <a class="nav-link" href="{{ route('food-listings.create') }}" dusk="add-food-link" @if(request()->routeIs('food-listings.create')) aria-current="page" @endif>Tambah Makanan</a>
+
+                            <a class="nav-link"
+                               href="{{ route('food-listings.index') }}"
+                               dusk="my-foods-link"
+                               @if(request()->routeIs('food-listings.index', 'food-listings.edit'))
+                                   aria-current="page"
+                               @endif>
+                                Makanan Saya
+                            </a>
+
+                            {{-- PBI-15 Farhan --}}
+                            <a class="nav-link"
+                               href="{{ route('vendor.donations.index') }}"
+                               dusk="vendor-donations-link"
+                               @if(request()->routeIs('vendor.donations.*'))
+                                   aria-current="page"
+                               @endif>
+                                Status Donasi
+                            </a>
+
+                            <a class="nav-link"
+                               href="{{ route('food-listings.create') }}"
+                               dusk="add-food-link"
+                               @if(request()->routeIs('food-listings.create'))
+                                   aria-current="page"
+                               @endif>
+                                + Tambah Makanan
+                            </a>
+
                         @endif
+
+                        {{-- Customer --}}
                         @if(auth()->user()->role === 'customer')
-                            <a class="nav-link" href="{{ route('special-discounts.index') }}" dusk="customer-discounts-link" @if(request()->routeIs('special-discounts.*')) aria-current="page" @endif>Special Discount</a>
+                            <a class="nav-link"
+                               href="{{ route('special-discounts.index') }}"
+                               dusk="customer-discounts-link"
+                               @if(request()->routeIs('special-discounts.*'))
+                                   aria-current="page"
+                               @endif>
+                                Special Discount
+                            </a>
                         @endif
+
+                        {{-- Relawan --}}
                         @if(auth()->user()->role === 'relawan')
-                            <a class="nav-link" href="{{ route('donations.index') }}" dusk="donations-link" @if(request()->routeIs('donations.*')) aria-current="page" @endif>Donasi Makanan</a>
-                            <a class="nav-link" href="{{ route('donation-claims.index') }}" dusk="claims-link" @if(request()->routeIs('donation-claims.*')) aria-current="page" @endif>Klaim Saya</a>
+                            <a class="nav-link"
+                               href="{{ route('donations.index') }}"
+                               dusk="donations-link"
+                               @if(request()->routeIs('donations.*'))
+                                   aria-current="page"
+                               @endif>
+                                Donasi Makanan
+                            </a>
+
+                            <a class="nav-link"
+                               href="{{ route('donation-claims.index') }}"
+                               dusk="claims-link"
+                               @if(request()->routeIs('donation-claims.*'))
+                                   aria-current="page"
+                               @endif>
+                                Klaim Saya
+                            </a>
                         @endif
+
+                        {{-- Account Dropdown --}}
                         <div class="nav-item dropdown">
-                            <button class="nav-link dropdown-toggle text-start text-break" type="button" id="account-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" dusk="account-menu-toggle">
-                                {{ auth()->user()->name }}<span class="visually-hidden">, menu akun</span>
+                            <button
+                                class="nav-link dropdown-toggle text-start text-break"
+                                type="button"
+                                id="account-menu-toggle"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                dusk="account-menu-toggle">
+                                {{ auth()->user()->name }}
+                                <span class="visually-hidden">
+                                    , menu akun
+                                </span>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="account-menu-toggle">
-                                <li><a class="dropdown-item" href="{{ route('profile.show') }}" dusk="profile-link">Profil Saya</a></li>
-                                <li><hr class="dropdown-divider"></li>
+
+                            <ul class="dropdown-menu dropdown-menu-end"
+                                aria-labelledby="account-menu-toggle">
                                 <li>
-                                    <form method="POST" action="{{ route('logout') }}">
+                                    <a class="dropdown-item"
+                                       href="{{ route('profile.show') }}"
+                                       dusk="profile-link">
+                                        Profil Saya
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+
+                                <li>
+                                    <form method="POST"
+                                          action="{{ route('logout') }}">
                                         @csrf
-                                        <button class="dropdown-item" type="submit" dusk="logout">Keluar</button>
+
+                                        <button
+                                            class="dropdown-item"
+                                            type="submit"
+                                            dusk="logout">
+                                            Keluar
+                                        </button>
                                     </form>
                                 </li>
                             </ul>
                         </div>
+
                     @endguest
+
                 </div>
             </div>
         </div>
     </nav>
-    <main id="main-content" class="container py-4 py-md-5" tabindex="-1">
-        @if (session('success'))
-            <div class="alert alert-success" role="status">{{ session('success') }}</div>
+
+    <main id="main-content"
+          class="container py-4 py-md-5"
+          tabindex="-1">
+
+        @if(session('success'))
+            <div class="alert alert-success" role="status">
+                {{ session('success') }}
+            </div>
         @endif
-        @if (session('error'))
-            <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+
+        @if(session('error'))
+            <div class="alert alert-danger" role="alert">
+                {{ session('error') }}
+            </div>
         @endif
-        @if ($errors->any())
-            <div class="alert alert-danger" role="alert" dusk="validation-errors">
-                <p class="fw-semibold mb-1">Periksa kembali data Anda:</p>
+
+        @if($errors->any())
+            <div class="alert alert-danger"
+                 role="alert"
+                 dusk="validation-errors">
+
+                <p class="fw-semibold mb-1">
+                    Periksa kembali data Anda:
+                </p>
+
                 <ul class="mb-0">
-                    @foreach ($errors->all() as $error)
+                    @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
             </div>
         @endif
+
         @yield('content')
+
     </main>
 </body>
 </html>
