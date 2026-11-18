@@ -34,6 +34,7 @@ class AuthenticationSmokeTest extends DuskTestCase
                 ->click('@register-submit')
                 ->waitForLocation('/dashboard')
                 ->assertSeeIn('@authenticated-heading', 'Anda berhasil masuk')
+                ->click('@account-menu-toggle')->waitFor('[dusk="account-menu-toggle"][aria-expanded="true"]')
                 ->click('@logout')
                 ->waitForLocation('/login')
                 ->visit('/dashboard')
@@ -56,6 +57,7 @@ class AuthenticationSmokeTest extends DuskTestCase
                 ->click('@login-submit')
                 ->waitForLocation('/dashboard')
                 ->assertSeeIn('@authenticated-heading', 'Anda berhasil masuk')
+                ->click('@account-menu-toggle')->waitFor('[dusk="account-menu-toggle"][aria-expanded="true"]')
                 ->click('@logout')
                 ->waitForLocation('/login')
                 ->visit('/dashboard')->waitForLocation('/login');

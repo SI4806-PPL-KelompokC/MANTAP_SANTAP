@@ -22,10 +22,13 @@
                         <a class="nav-link" href="{{ route('login') }}">Masuk</a>
                         <a class="btn btn-primary" href="{{ route('register') }}">Daftar</a>
                     @else
+                        <a class="nav-link" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+                        @if(auth()->user()->role === 'admin')
+                            <a class="nav-link" href="{{ route('admin.food-submissions.index') }}" dusk="admin-submissions-link" @if(request()->routeIs('admin.food-submissions.*')) aria-current="page" @endif>Validasi Pengajuan</a>
+                        @endif
                         @if(auth()->user()->role === 'vendor')
-                            <a class="nav-link" href="{{ route('vendor.special-discounts.index') }}" dusk="vendor-discounts-link" @if(request()->routeIs('vendor.special-discounts.*')) aria-current="page" @endif>Kelola Diskon</a>
-                            <a class="nav-link" href="{{ route('food-listings.index') }}" dusk="my-foods-link" @if(request()->routeIs('food-listings.index', 'food-listings.edit')) aria-current="page" @endif>Makanan Saya</a>
-                            <a class="nav-link" href="{{ route('food-listings.create') }}" dusk="add-food-link" @if(request()->routeIs('food-listings.create')) aria-current="page" @endif>+ Tambah Makanan</a>
+                            <a class="nav-link" href="{{ route('food-listings.index') }}" dusk="my-foods-link" @if(request()->routeIs('food-listings.*') && !request()->routeIs('food-listings.create')) aria-current="page" @endif>Makanan Saya</a>
+                            <a class="nav-link" href="{{ route('food-listings.create') }}" dusk="add-food-link" @if(request()->routeIs('food-listings.create')) aria-current="page" @endif>Tambah Makanan</a>
                         @endif
                         @if(auth()->user()->role === 'customer')
                             <a class="nav-link" href="{{ route('special-discounts.index') }}" dusk="customer-discounts-link" @if(request()->routeIs('special-discounts.*')) aria-current="page" @endif>Special Discount</a>
@@ -34,14 +37,21 @@
                             <a class="nav-link" href="{{ route('donations.index') }}" dusk="donations-link" @if(request()->routeIs('donations.*')) aria-current="page" @endif>Donasi Makanan</a>
                             <a class="nav-link" href="{{ route('donation-claims.index') }}" dusk="claims-link" @if(request()->routeIs('donation-claims.*')) aria-current="page" @endif>Klaim Saya</a>
                         @endif
-                        <a class="nav-link" href="{{ route('dashboard') }}">Beranda akun</a>
-                        <a class="nav-link" href="{{ route('profile.show') }}" dusk="profile-link" @if(request()->routeIs('profile.show')) aria-current="page" @endif>Profil saya</a>
-                        <span class="navbar-text text-break">{{ auth()->user()->name }}</span>
-                        <span class="badge bg-primary-subtle text-primary-emphasis align-self-start align-self-md-center">{{ ucfirst(auth()->user()->role) }}</span>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button class="btn btn-secondary" type="submit" dusk="logout">Keluar</button>
-                        </form>
+                        <div class="nav-item dropdown">
+                            <button class="nav-link dropdown-toggle text-start text-break" type="button" id="account-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" dusk="account-menu-toggle">
+                                {{ auth()->user()->name }}<span class="visually-hidden">, menu akun</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="account-menu-toggle">
+                                <li><a class="dropdown-item" href="{{ route('profile.show') }}" dusk="profile-link">Profil Saya</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button class="dropdown-item" type="submit" dusk="logout">Keluar</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
                     @endguest
                 </div>
             </div>

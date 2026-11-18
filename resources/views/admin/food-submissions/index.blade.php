@@ -11,18 +11,6 @@
         </p>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="alert alert-danger">
-            {{ session('error') }}
-        </div>
-    @endif
-
     <div class="card rounded-4 shadow-sm">
         <div class="card-body p-4">
             <div class="mb-4">
@@ -34,15 +22,30 @@
 
             @forelse ($foodListings as $foodListing)
                 <div class="border rounded-3 p-3 mb-3">
-                    <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
-                        <div>
+                    <div class="row g-4">
+                        <div class="col-md-8">
+                            <div class="d-flex gap-3 mb-3">
+                                @include('shared.food-thumbnail', ['listing' => $foodListing, 'size' => 96])
+                                <div>
+                                    <p class="small text-secondary mb-1">Foto pengajuan</p>
+                                    <p class="small mb-0">{{ $foodListing->mechanism === 'donation' ? 'Donasi' : 'Special Discount' }}</p>
+                                </div>
+                            </div>
                             <h3 class="h6 fw-bold mb-1">
                                 {{ $foodListing->name }}
                             </h3>
 
-                            <p class="text-body-secondary small mb-2">
-                                Vendor: {{ $foodListing->user->name ?? 'Tidak diketahui' }}
-                            </p>
+                            <div class="bg-light rounded-3 p-3 mb-3" dusk="submission-vendor-{{ $foodListing->id }}">
+                                <h4 class="h6 fw-semibold">Informasi Vendor</h4>
+                                <dl class="row small mb-0">
+                                    <dt class="col-sm-4">Nama akun</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->name ?? 'Tidak tersedia' }}</dd>
+                                    <dt class="col-sm-4">Email</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->email ?? 'Belum diisi' }}</dd>
+                                    <dt class="col-sm-4">Telepon</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->phone_number ?: 'Belum diisi' }}</dd>
+                                    <dt class="col-sm-4">Nama usaha</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->vendorProfile?->vendor_name ?: 'Belum diisi' }}</dd>
+                                    <dt class="col-sm-4">Alamat usaha</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->vendorProfile?->vendor_address ?: 'Belum diisi' }}</dd>
+                                </dl>
+                                <p class="small text-secondary mt-2 mb-0">Data usaha berasal dari profil Vendor dan bukan bukti verifikasi legalitas usaha.</p>
+                            </div>
 
                             <p class="mb-1">
                                 <strong>Kategori:</strong> {{ $foodListing->category }}
@@ -76,7 +79,7 @@
                             </p>
                         </div>
 
-                        <div class="d-flex flex-column gap-3" style="min-width: 250px;">
+                        <div class="col-md-4 d-flex flex-column gap-3">
                             <span class="badge bg-warning-subtle text-warning-emphasis align-self-md-end">
                                 Menunggu Validasi
                             </span>

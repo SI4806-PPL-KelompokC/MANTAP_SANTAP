@@ -5,13 +5,10 @@
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
     <div>
         <h1 class="h3 fw-bold mb-1">Penawaran Special Discount</h1>
-        <p class="text-secondary mb-0">Kelola makanan surplus yang Anda tawarkan dengan potongan harga khusus untuk masyarakat.</p>
+        <p class="text-secondary mb-0">Kelola penawaran diskon Anda. Makanan yang dibuat melalui Tambah Makanan dengan mekanisme Special Discount juga tampil di sini.</p>
     </div>
     <div>
         <a href="{{ route('vendor.special-discounts.create') }}" class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-2" dusk="create-discount-button">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-            </svg>
             + Buat Penawaran Diskon
         </a>
     </div>

@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\FoodListing;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FoodSubmissionValidationController extends Controller
 {
     public function index(): View
     {
-        $foodListings = FoodListing::with('user')
+        $foodListings = FoodListing::with('user.vendorProfile')
             ->where('approval_status', 'pending')
             ->latest()
             ->get();
@@ -47,7 +47,6 @@ class FoodSubmissionValidationController extends Controller
                 ->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
         }
 
-       
         return redirect()
             ->route('admin.food-submissions.index')
             ->with('success', 'Pengajuan makanan berhasil disetujui.');
