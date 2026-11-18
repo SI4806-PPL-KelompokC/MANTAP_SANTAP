@@ -102,6 +102,17 @@ class SpecialDiscountController extends Controller
                 ->with('error', 'Penawaran yang telah selesai tidak dapat diubah.');
         }
 
+        $today = now()->toDateString();
+        $currentTime = now()->format('H:i:s');
+        $isExpired = ($foodListing->expiry_date->toDateString() < $today) ||
+            ($foodListing->expiry_date->toDateString() === $today && $foodListing->pickup_time_end < $currentTime);
+
+        if ($isExpired) {
+            return redirect()
+                ->route('vendor.special-discounts.index')
+                ->with('error', 'Penawaran yang telah melewati batas waktu tidak dapat diubah.');
+        }
+
         return view('vendor.special_discounts.edit', compact('foodListing'));
     }
 
@@ -123,6 +134,17 @@ class SpecialDiscountController extends Controller
             return redirect()
                 ->route('vendor.special-discounts.index')
                 ->with('error', 'Penawaran yang telah selesai tidak dapat diubah.');
+        }
+
+        $today = now()->toDateString();
+        $currentTime = now()->format('H:i:s');
+        $isExpired = ($foodListing->expiry_date->toDateString() < $today) ||
+            ($foodListing->expiry_date->toDateString() === $today && $foodListing->pickup_time_end < $currentTime);
+
+        if ($isExpired) {
+            return redirect()
+                ->route('vendor.special-discounts.index')
+                ->with('error', 'Penawaran yang telah melewati batas waktu tidak dapat diubah.');
         }
 
         $validated = $request->validated();
@@ -174,6 +196,17 @@ class SpecialDiscountController extends Controller
             return redirect()
                 ->route('vendor.special-discounts.index')
                 ->with('error', 'Penawaran yang telah selesai tidak dapat diubah statusnya.');
+        }
+
+        $today = now()->toDateString();
+        $currentTime = now()->format('H:i:s');
+        $isExpired = ($foodListing->expiry_date->toDateString() < $today) ||
+            ($foodListing->expiry_date->toDateString() === $today && $foodListing->pickup_time_end < $currentTime);
+
+        if ($isExpired) {
+            return redirect()
+                ->route('vendor.special-discounts.index')
+                ->with('error', 'Penawaran yang telah melewati batas waktu tidak dapat diubah statusnya.');
         }
 
         if ($foodListing->status !== 'cancelled') {
