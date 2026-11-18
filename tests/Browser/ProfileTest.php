@@ -26,6 +26,7 @@ class ProfileTest extends DuskTestCase
             $browser->resize(1440, 1000)->visit('/login')
                 ->type('email', $user->email)->type('password', 'password')
                 ->click('@login-submit')->waitForLocation('/dashboard')
+                ->click('@account-menu-toggle')->waitFor('[dusk="account-menu-toggle"][aria-expanded="true"]')
                 ->click('@profile-link')->waitForLocation('/profile')
                 ->assertSeeIn('@profile-name', $user->name)
                 ->assertSeeIn('@profile-email', $user->email)

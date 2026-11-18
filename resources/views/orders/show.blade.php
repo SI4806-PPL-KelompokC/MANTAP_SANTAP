@@ -55,14 +55,14 @@
 
                 <div class="mb-4">
                     <h2 class="h5 fw-bold mb-3">Rincian Makanan yang Dipesan</h2>
-                    <div class="table-responsive">
+                    <div class="table-responsive" tabindex="0" role="region" aria-label="Tabel informasi makanan dan transaksi">
                         <table class="table align-middle" dusk="order-items-table">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Nama Makanan</th>
-                                    <th class="text-center">Jumlah</th>
-                                    <th class="text-end">Harga Satuan</th>
-                                    <th class="text-end">Subtotal</th>
+                                    <th scope="col">Nama Makanan</th>
+                                    <th scope="col" class="text-center">Jumlah</th>
+                                    <th scope="col" class="text-end">Harga Satuan</th>
+                                    <th scope="col" class="text-end">Subtotal</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -86,7 +86,7 @@
                             <tfoot>
                                 <tr>
                                     <th colspan="3" class="text-end">Total Pembayaran</th>
-                                    <th class="text-end fs-5 text-primary" dusk="order-total-price">
+                                    <th class="text-end fs-5 text-primary text-nowrap" dusk="order-total-price">
                                         Rp {{ number_format((float) $order->total_price, 0, ',', '.') }}
                                     </th>
                                 </tr>

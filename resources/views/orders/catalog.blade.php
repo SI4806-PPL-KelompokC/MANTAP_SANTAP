@@ -17,7 +17,7 @@
 @endphp
 
 <!-- Modern Organic Hero Banner (PG-03) -->
-<section class="rounded-4 overflow-hidden p-4 p-lg-5 mb-4 text-white position-relative shadow-sm" style="background: linear-gradient(135deg, #006948 0%, #00855d 60%, #07875f 100%);">
+<section class="rounded-4 overflow-hidden p-4 p-lg-5 mb-4 text-white position-relative shadow-sm catalog-hero">
     <div class="row align-items-center g-4 position-relative">
         <div class="col-xl-8">
             <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 small fw-semibold" style="background-color: rgba(255, 255, 255, 0.15);">
@@ -126,11 +126,11 @@
                 $end = \Illuminate\Support\Str::substr($listing->pickup_time_end, 0, 5);
             @endphp
             <div class="col">
-                <article class="card h-100 rounded-4 border-0 shadow-sm overflow-hidden d-flex flex-column" dusk="catalog-card-{{ $listing->id }}">
+                <article class="card food-card h-100 rounded-4 border-0 shadow-sm overflow-hidden d-flex flex-column" dusk="catalog-card-{{ $listing->id }}">
                     <!-- Card Image & Badges -->
                     <div class="position-relative bg-light" style="aspect-ratio: 4/3;">
                         @if ($listing->photo)
-                            <img
+                            <img data-food-image loading="lazy"
                                 src="{{ asset('storage/' . $listing->photo) }}"
                                 alt="{{ $listing->name }}"
                                 class="w-100 h-100"
@@ -159,7 +159,7 @@
 
                         <div class="position-absolute bottom-0 start-0 end-0 m-2 px-3 py-1 rounded-3 text-white d-flex align-items-center justify-content-between small" style="background-color: rgba(27, 27, 30, 0.82); backdrop-filter: blur(4px);">
                             <span>&#x23F0; {{ $start }} - {{ $end }}</span>
-                            <span class="fw-semibold" style="color: #6ffbbe;">{{ $listing->expiry_date->format('d/m/Y') }}</span>
+                            <span class="fw-semibold" style="color: var(--santap-primary-dark);">{{ $listing->expiry_date->format('d/m/Y') }}</span>
                         </div>
                     </div>
 

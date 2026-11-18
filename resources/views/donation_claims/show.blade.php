@@ -48,10 +48,10 @@
                     <div class="row g-4 align-items-center mb-3">
                         @if($donationClaim->foodListing && $donationClaim->foodListing->photo)
                             <div class="col-md-4">
-                                <img src="{{ asset('storage/' . $donationClaim->foodListing->photo) }}" 
-                                     alt="{{ $donationClaim->foodListing->name }}" 
-                                     class="img-fluid rounded-3 object-fit-cover w-100" 
-                                     style="max-height: 180px;" 
+                                <img data-food-image loading="lazy" src="{{ asset('storage/' . $donationClaim->foodListing->photo) }}"
+                                     alt="{{ $donationClaim->foodListing->name }}"
+                                     class="img-fluid rounded-3 object-fit-cover w-100"
+                                     style="max-height: 180px;"
                                      dusk="claim-food-photo">
                             </div>
                         @else
@@ -97,11 +97,11 @@
                     <h2 class="h5 fw-bold mb-3 border-bottom pb-2">Informasi & Lokasi Pengambilan</h2>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="card h-100 border border-light-subtle rounded-3 p-3">
+                            <div class="card food-card h-100 border border-light-subtle rounded-3 p-3">
                                 <span class="text-secondary small d-block mb-1">Penyedia Makanan (Vendor):</span>
                                 <strong class="fs-6 text-dark mb-1 d-block" dusk="vendor-name">{{ $donationClaim->foodListing->user->name ?? 'Vendor' }}</strong>
                                 <div class="small text-secondary" dusk="vendor-phone">
-                                    <strong>No. Telepon / WhatsApp:</strong> 
+                                    <strong>No. Telepon / WhatsApp:</strong>
                                     @if(!empty($donationClaim->foodListing->user->phone_number))
                                         <span class="text-dark">{{ $donationClaim->foodListing->user->phone_number }}</span>
                                     @else
@@ -112,7 +112,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <div class="card h-100 border border-light-subtle rounded-3 p-3">
+                            <div class="card food-card h-100 border border-light-subtle rounded-3 p-3">
                                 <span class="text-secondary small d-block mb-1">Jadwal Jam Pengambilan:</span>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="fs-4">⏰</span>

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Order;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +17,7 @@ class StoreOrderRequest extends FormRequest
         return [
             'food_listing_id' => ['sometimes', 'integer', 'exists:food_listings,id'],
             'quantity' => ['required', 'integer', 'min:1'],
-            'pickup_method' => ['nullable', 'string', Rule::in(Order::PICKUP_METHODS)],
+            'pickup_method' => ['nullable', 'string', Rule::in(['pickup'])],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -30,9 +29,8 @@ class StoreOrderRequest extends FormRequest
             'quantity.required' => 'Jumlah makanan yang dipesan wajib diisi.',
             'quantity.integer' => 'Jumlah makanan harus berupa angka bulat.',
             'quantity.min' => 'Jumlah pesanan minimal 1 porsi.',
-            'pickup_method.in' => 'Metode penerimaan tidak valid.',
+            'pickup_method.in' => 'Saat ini hanya pengambilan langsung (pickup) yang tersedia.',
             'notes.max' => 'Catatan pesanan maksimal 500 karakter.',
         ];
     }
 }
-

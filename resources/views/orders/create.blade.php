@@ -15,7 +15,6 @@
     $initialCo2 = number_format(0.8 * $initialQty, 1, '.', '');
     $startTime = \Illuminate\Support\Str::substr($foodListing->pickup_time_start, 0, 5);
     $endTime = \Illuminate\Support\Str::substr($foodListing->pickup_time_end, 0, 5);
-    $selectedPickupMethod = old('pickup_method', 'pickup');
 @endphp
 
 <!-- Top Bar: Navigation Breadcrumbs & Trust Badge -->
@@ -64,7 +63,7 @@
                             <div class="col-sm-4">
                                 <div class="position-relative rounded-3 overflow-hidden bg-white shadow-sm" style="aspect-ratio: 4/3;">
                                     @if ($foodListing->photo)
-                                        <img src="{{ asset('storage/' . $foodListing->photo) }}" alt="{{ $foodListing->name }}" class="w-100 h-100" style="object-fit: cover;">
+                                        <img data-food-image loading="lazy" src="{{ asset('storage/' . $foodListing->photo) }}" alt="{{ $foodListing->name }}" class="w-100 h-100" style="object-fit: cover;">
                                     @else
                                         <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-success-subtle text-success-emphasis p-3 text-center">
                                             <span class="fs-2">&#x1F950;</span>
@@ -72,7 +71,7 @@
                                         </div>
                                     @endif
                                     @if ($discountPct > 0)
-                                        <span class="position-absolute top-0 start-0 m-2 badge rounded-pill text-white fw-bold shadow-sm" style="background-color: #fe932c;">
+                                        <span class="position-absolute top-0 start-0 m-2 badge rounded-pill text-white fw-bold shadow-sm" style="background-color: var(--santap-primary-dark);">
                                             Hemat {{ $discountPct }}%
                                         </span>
                                     @endif
@@ -190,10 +189,8 @@
                             id="pickup_method"
                             name="pickup_method"
                             dusk="pickup-method-select"
-                            onchange="syncPickupCards(this.value)"
                         >
-                            <option value="pickup" {{ $selectedPickupMethod === 'pickup' ? 'selected' : '' }}>Ambil Langsung di Lokasi (Self-Pickup)</option>
-                            <option value="delivery" {{ $selectedPickupMethod === 'delivery' ? 'selected' : '' }}>Pengantaran oleh Vendor</option>
+                            <option value="pickup" selected>Ambil Langsung di Lokasi (Self-Pickup)</option>
                         </select>
                         @error('pickup_method')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -204,9 +201,7 @@
                     <div class="d-flex flex-column gap-3">
                         <div
                             id="card-pickup-self"
-                            class="p-3 rounded-4 border {{ $selectedPickupMethod === 'pickup' ? 'border-primary bg-success-subtle' : 'bg-light' }}"
-                            style="cursor: pointer;"
-                            onclick="selectPickupMethodOption('pickup')"
+                            class="p-3 rounded-4 border border-primary bg-success-subtle"
                         >
                             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
                                 <span class="fw-bold">Ambil Langsung di Lokasi (Self-Pickup)</span>
@@ -221,20 +216,7 @@
                             </div>
                         </div>
 
-                        <div
-                            id="card-pickup-delivery"
-                            class="p-3 rounded-4 border {{ $selectedPickupMethod === 'delivery' ? 'border-primary bg-success-subtle' : 'bg-light' }}"
-                            style="cursor: pointer;"
-                            onclick="selectPickupMethodOption('delivery')"
-                        >
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
-                                <span class="fw-bold">Pengantaran oleh Vendor</span>
-                                <span class="badge bg-secondary rounded-pill">Koordinasi Vendor</span>
-                            </div>
-                            <p class="small text-secondary mb-0">
-                                Pesanan diantar atau dikoordinasikan bersama mitra vendor dari titik lokasi <strong>{{ $foodListing->pickup_location }}</strong> pada jam operasional {{ $startTime }} - {{ $endTime }} WIB.
-                            </p>
-                        </div>
+                        <p class="small text-secondary mb-0" dusk="delivery-unavailable">Delivery belum tersedia. Pesanan diambil langsung di lokasi Vendor.</p>
                     </div>
                 </div>
             </div>
@@ -361,31 +343,6 @@ function adjustOrderQuantity(delta) {
 
     quantityInput.value = nextVal;
     updateEstimatedTotal();
-}
-
-function selectPickupMethodOption(method) {
-    const selectEl = document.getElementById('pickup_method');
-    if (!selectEl) return;
-    selectEl.value = method;
-    syncPickupCards(method);
-}
-
-function syncPickupCards(method) {
-    const selfCard = document.getElementById('card-pickup-self');
-    const deliveryCard = document.getElementById('card-pickup-delivery');
-    if (!selfCard || !deliveryCard) return;
-
-    if (method === 'pickup') {
-        selfCard.classList.add('border-primary', 'bg-success-subtle');
-        selfCard.classList.remove('bg-light');
-        deliveryCard.classList.remove('border-primary', 'bg-success-subtle');
-        deliveryCard.classList.add('bg-light');
-    } else {
-        deliveryCard.classList.add('border-primary', 'bg-success-subtle');
-        deliveryCard.classList.remove('bg-light');
-        selfCard.classList.remove('border-primary', 'bg-success-subtle');
-        selfCard.classList.add('bg-light');
-    }
 }
 
 function updateEstimatedTotal() {
