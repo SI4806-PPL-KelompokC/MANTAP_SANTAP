@@ -8,7 +8,8 @@
             <div class="card-body p-4 p-md-5">
                 <div class="d-flex align-items-center mb-4">
                     <div>
-                        <h1 class="h3 fw-bold mb-1">Tambah Makanan Surplus</h1>
+                        <p class="page-eyebrow mb-2">Pengajuan makanan</p>
+                    <h1 class="h3 fw-bold mb-1">Tambah Makanan Surplus</h1>
                         <p class="text-secondary mb-0">Daftarkan makanan surplus Anda agar dapat disalurkan melalui donasi atau diskon spesial.</p>
                     </div>
                 </div>

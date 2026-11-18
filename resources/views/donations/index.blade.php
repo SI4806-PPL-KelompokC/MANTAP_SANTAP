@@ -28,9 +28,9 @@
     <div class="row g-4">
         @foreach($foodListings as $listing)
             <div class="col-md-6 col-lg-4">
-                <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden d-flex flex-column" dusk="food-card-{{ $listing->id }}">
+                <div class="card food-card h-100 border-0 shadow-sm rounded-4 overflow-hidden d-flex flex-column" dusk="food-card-{{ $listing->id }}">
                     @if($listing->photo)
-                        <img src="{{ asset('storage/' . $listing->photo) }}" class="card-img-top object-fit-cover" alt="{{ $listing->name }}" style="height: 180px;">
+                        <img data-food-image loading="lazy" src="{{ asset('storage/' . $listing->photo) }}" class="card-img-top food-cover object-fit-cover" alt="{{ $listing->name }}" style="height: 180px;">
                     @else
                         <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-muted" style="height: 180px;">
                             <span class="fs-1">🍲</span>

@@ -9,7 +9,8 @@
                 <div class="d-flex align-items-center mb-4">
                     <div>
                         <span class="badge bg-danger-subtle text-danger fw-semibold mb-2">Jalur Special Discount</span>
-                        <h1 class="h3 fw-bold mb-1">Buat Penawaran Diskon Makanan</h1>
+                        <p class="page-eyebrow mb-2">Pengajuan makanan</p>
+                    <h1 class="h3 fw-bold mb-1">Buat Penawaran Diskon Makanan</h1>
                         <p class="text-secondary mb-0">Tawarkan makanan surplus berkualitas dengan harga terjangkau bagi masyarakat sebelum waktu operasional toko berakhir.</p>
                     </div>
                 </div>

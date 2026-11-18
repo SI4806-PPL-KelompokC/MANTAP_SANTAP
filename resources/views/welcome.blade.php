@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Selamat datang')
 @section('content')
-    <div class="card rounded-4 shadow-sm">
+    <div class="card rounded-4 shadow-sm dashboard-hero">
         <div class="card-body p-4 p-md-5">
             <span class="badge bg-primary-subtle text-primary-emphasis mb-3">Peduli pangan</span>
             <h1 class="display-6 fw-semibold">Selamat datang di SANTAP</h1>

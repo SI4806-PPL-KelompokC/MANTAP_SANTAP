@@ -15,7 +15,7 @@
             <div class="row g-0">
                 @if($foodListing->photo)
                     <div class="col-md-5">
-                        <img src="{{ asset('storage/' . $foodListing->photo) }}" class="img-fluid h-100 w-100 object-fit-cover" alt="{{ $foodListing->name }}" style="min-height: 250px;">
+                        <img data-food-image loading="lazy" src="{{ asset('storage/' . $foodListing->photo) }}" class="img-fluid h-100 w-100 object-fit-cover" alt="{{ $foodListing->name }}" style="min-height: 250px;">
                     </div>
                 @endif
                 <div class="{{ $foodListing->photo ? 'col-md-7' : 'col-12' }}">
@@ -30,7 +30,7 @@
 
                         <p class="mb-4 text-secondary">{{ $foodListing->description }}</p>
 
-                        <div class="bg-light p-3 rounded-3 mb-4">
+                        <div class="pickup-summary p-3 rounded-3 mb-4">
                             <div class="row g-2 small">
                                 <div class="col-sm-6">
                                     <span class="text-secondary d-block">Sisa Porsi Tersedia:</span>

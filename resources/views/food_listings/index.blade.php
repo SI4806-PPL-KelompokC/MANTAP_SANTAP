@@ -201,17 +201,15 @@
                                 </tr>
 
                                 {{-- Catatan revisi dari Admin (PBI-09) --}}
-                                @if ($item->approval_status === 'rejected' && $item->revision_notes)
+                                @if ($item->approval_status === 'rejected' && filled($item->revision_notes))
                                     <tr>
                                         <td colspan="7" class="px-4">
-                                            <div class="alert alert-danger mb-2">
-                                                <strong>
-                                                    Catatan Revisi dari Admin:
-                                                </strong>
-
-                                                <p class="mb-0 mt-1">
-                                                    {{ $item->revision_notes }}
-                                                </p>
+                                            <button class="btn btn-sm btn-outline-danger revision-toggle mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#revision-notes-{{ $item->id }}" aria-expanded="false" aria-controls="revision-notes-{{ $item->id }}" dusk="revision-toggle-{{ $item->id }}">Lihat catatan revisi <svg class="revision-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                                            <div class="collapse mb-3" id="revision-notes-{{ $item->id }}" dusk="revision-panel-{{ $item->id }}">
+                                                <div class="card card-body bg-light">
+                                                    <h2 class="h6 fw-semibold">Catatan revisi: {{ $item->name }}</h2>
+                                                    <p class="mb-0 text-break" style="white-space: pre-wrap;">{{ $item->revision_notes }}</p>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>

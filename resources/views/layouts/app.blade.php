@@ -13,10 +13,11 @@
         Lewati ke konten
     </a>
 
-    <nav class="navbar navbar-expand-md border-bottom"
+    <nav class="navbar navbar-expand-lg border-bottom"
          aria-label="Navigasi utama">
         <div class="container">
             <a class="navbar-brand fs-4" href="{{ url('/') }}">
+                <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5c-8-1-14 2-14 8a6 6 0 0 0 6 6c6 0 9-6 8-14Z" stroke="currentColor" stroke-width="1.7"/><path d="m5 20 9-9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                 SANTAP
             </a>
 
@@ -33,7 +34,7 @@
             </button>
 
             <div class="collapse navbar-collapse" id="account-navigation">
-                <div class="navbar-nav ms-auto align-items-md-center gap-2 py-2 py-md-0">
+                <div class="navbar-nav ms-auto align-items-lg-center gap-2 py-2 py-lg-0">
 
                     @guest
                         <a class="nav-link" href="{{ route('login') }}">
@@ -184,7 +185,7 @@
     </nav>
 
     <main id="main-content"
-          class="container py-4 py-md-5"
+          class="container page-shell py-4 py-md-5"
           tabindex="-1">
 
         @if(session('success'))
@@ -219,5 +220,6 @@
         @yield('content')
 
     </main>
+    <footer class="site-footer">SANTAP · Selamatkan makanan. Bagikan kebaikan.</footer>
 </body>
 </html>

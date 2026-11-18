@@ -29,7 +29,7 @@
     </div>
 @else
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Tabel informasi makanan dan transaksi">
             <table class="table align-middle mb-0">
                 <thead class="table-light text-secondary small">
                     <tr>

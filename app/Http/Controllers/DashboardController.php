@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DonationClaim;
 use App\Models\FoodListing;
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -12,6 +14,9 @@ class DashboardController extends Controller
     {
         $summary = [];
         $recentListings = collect();
+        $recentOrders = collect();
+        $recentClaims = collect();
+        $donationCount = 0;
         if ($request->user()->role === 'admin') {
             $pending = FoodListing::query()->where('approval_status', 'pending');
             $summary['pending'] = (clone $pending)->count();
@@ -24,9 +29,18 @@ class DashboardController extends Controller
                 'active' => (clone $own)->where('status', 'active')->count(),
                 'rejected' => (clone $own)->where('approval_status', 'rejected')->count(),
             ];
+            $donationCount = (clone $own)->where('mechanism', 'donation')->count();
             $recentListings = $own->latest()->limit(5)->get();
         }
 
-        return view('auth.dashboard', compact('summary', 'recentListings'));
+        if ($request->user()->role === 'customer') {
+            $recentOrders = Order::query()->where('user_id', $request->user()->id)
+                ->with('items.foodListing')->latest()->limit(3)->get();
+        } elseif ($request->user()->role === 'relawan') {
+            $recentClaims = DonationClaim::query()->where('user_id', $request->user()->id)
+                ->with('foodListing')->latest()->limit(3)->get();
+        }
+
+        return view('auth.dashboard', compact('summary', 'recentListings', 'recentOrders', 'recentClaims', 'donationCount'));
     }
 }

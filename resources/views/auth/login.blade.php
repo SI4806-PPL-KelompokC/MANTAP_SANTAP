@@ -2,6 +2,7 @@
 @section('title', 'Masuk')
 @section('content')
     <div class="auth-panel mx-auto">
+        <div class="auth-intro"><p class="page-eyebrow mb-2">Pangan baik, dampak baik</p><p class="text-secondary mb-0">Masuk dan lanjutkan langkah kecil untuk pangan yang lebih berarti.</p></div>
         <div class="card rounded-4 shadow-sm">
             <div class="card-body p-4 p-md-5">
                 <h1 class="h3 fw-semibold mb-4">Masuk ke SANTAP</h1>

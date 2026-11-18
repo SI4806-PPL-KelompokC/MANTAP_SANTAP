@@ -9,7 +9,8 @@
                 <div class="d-flex align-items-center mb-4">
                     <div>
                         <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold mb-2">Edit Penawaran</span>
-                        <h1 class="h3 fw-bold mb-1">Ubah Penawaran Special Discount</h1>
+                        <p class="page-eyebrow mb-2">Pengajuan makanan</p>
+                    <h1 class="h3 fw-bold mb-1">Ubah Penawaran Special Discount</h1>
                         <p class="text-secondary mb-0">Perbarui harga, ketersediaan porsi, atau informasi penawaran agar tetap sesuai dengan kondisi aktual.</p>
                     </div>
                 </div>
@@ -118,7 +119,7 @@
                         <label for="photo" class="form-label fw-semibold">Ganti Foto Makanan (Opsional)</label>
                         @if($foodListing->photo)
                             <div class="mb-2">
-                                <img src="{{ asset('storage/' . $foodListing->photo) }}" alt="{{ $foodListing->name }}" class="rounded-3" style="max-height: 120px; object-fit: cover;">
+                                <img data-food-image loading="lazy" src="{{ asset('storage/' . $foodListing->photo) }}" alt="{{ $foodListing->name }}" class="rounded-3" style="max-height: 120px; object-fit: cover;">
                             </div>
                         @endif
                         <input type="file" class="form-control @error('photo') is-invalid @enderror" id="photo" name="photo" accept="image/jpeg,image/png,image/jpg,image/webp" dusk="discount-photo">

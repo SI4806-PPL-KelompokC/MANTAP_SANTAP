@@ -8,7 +8,8 @@
             <div class="card-body p-4 p-md-5">
                 <div class="d-flex align-items-center mb-4">
                     <div>
-                        <h1 class="h3 fw-bold mb-1">Ubah Makanan Surplus</h1>
+                        <p class="page-eyebrow mb-2">Pengajuan makanan</p>
+                    <h1 class="h3 fw-bold mb-1">Ubah Makanan Surplus</h1>
                         <p class="text-secondary mb-0">Perbarui informasi agar data tetap sesuai kondisi aktual. Mekanisme pemanfaatan tidak dapat diubah.</p>
                     </div>
                 </div>
