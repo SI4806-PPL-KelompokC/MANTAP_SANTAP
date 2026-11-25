@@ -11,7 +11,7 @@ use RuntimeException;
 
 abstract class DuskTestCase extends BaseTestCase
 {
-    public function createApplication()
+       public function createApplication()
     {
         $app = parent::createApplication();
 
