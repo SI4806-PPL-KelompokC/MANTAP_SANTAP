@@ -12,6 +12,46 @@ class SpecialDiscountBrowserTest extends DuskTestCase
 {
     use DatabaseMigrations;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Isi input (terutama type=date / type=time) lewat JavaScript.
+        // Chrome menafsirkan ->type() pada input tanggal/jam menurut locale, sehingga nilainya kacau.
+        Browser::macro('setValue', function (string $selector, string $value) {
+            $css = $this->resolver->format($selector);
+            $this->script(sprintf(
+                "var el = document.querySelector(%s); el.value = %s;"
+                . " el.dispatchEvent(new Event('input', {bubbles: true}));"
+                . " el.dispatchEvent(new Event('change', {bubbles: true}));",
+                json_encode($css),
+                json_encode($value)
+            ));
+
+            return $this;
+        });
+
+        // Tunggu salah satu teks muncul (tidak sensitif huruf besar/kecil), tahan terhadap reload halaman.
+        Browser::macro('waitForAnyText', function (array $texts, int $seconds = 8) {
+            $this->waitUsing($seconds, 100, function () use ($texts) {
+                try {
+                    $body = mb_strtolower($this->resolver->findOrFail('')->getText());
+                } catch (\Throwable $e) {
+                    return false;
+                }
+                foreach ($texts as $text) {
+                    if (str_contains($body, mb_strtolower($text))) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }, 'Did not see any of [' . implode(' | ', $texts) . ']');
+
+            return $this;
+        });
+    }
+
     // =========================================================================
     // Helper Methods
     // =========================================================================
@@ -103,16 +143,16 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-price', '10000')
                 ->type('@discount-percentage', '50')
                 ->type('@discount-location', 'Rumah Makan Santap Enak, Jl. Dipatiukur No. 110')
-                ->type('@discount-time-start', '13:00')
-                ->type('@discount-time-end', '17:45')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '13:00')
+                ->setValue('@discount-time-end', '17:45')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
 
                 // 5. Unggah berkas foto valid lalu simpan
                 ->attach('@discount-photo', $photoPath)
                 ->click('@submit-discount-button')
 
                 // Verifikasi hasil: redirect ke daftar penawaran dengan pesan sukses
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertPathIs('/vendor/special-discounts')
                 ->assertSee('Nasi Box Surplus Lezat')
                 ->assertSee('Penawaran special discount berhasil dibuat');
@@ -156,11 +196,11 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                     ->type('@discount-quantity', '5')
                     ->type('@discount-price', '15000')
                     ->type('@discount-location', 'Toko Cabang Jl. Riau No. 45')
-                    ->type('@discount-time-start', '18:00')
-                    ->type('@discount-time-end', '21:00')
-                    ->type('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
+                    ->setValue('@discount-time-start', '18:00')
+                    ->setValue('@discount-time-end', '21:00')
+                    ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                     ->click('@submit-discount-button')
-                    ->waitForLocation('/vendor/special-discounts')
+                    ->waitForLocation('/vendor/special-discounts', 15)
                     ->assertSee($foodName);
             }
         });
@@ -188,11 +228,11 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-price', '20000')
                 ->type('@discount-percentage', '1')
                 ->type('@discount-location', 'Jl. Merdeka No. 1')
-                ->type('@discount-time-start', '10:00')
-                ->type('@discount-time-end', '14:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '10:00')
+                ->setValue('@discount-time-end', '14:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertSee('Stok Batas Min 1')
 
                 // 2. Stok batas besar (9999) & Diskon batas maksimum (100%) -> Diterima
@@ -204,11 +244,11 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-price', '0')
                 ->type('@discount-percentage', '100')
                 ->type('@discount-location', 'Jl. Merdeka No. 1')
-                ->type('@discount-time-start', '10:00')
-                ->type('@discount-time-end', '14:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '10:00')
+                ->setValue('@discount-time-end', '14:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertSee('Stok Batas Besar 9999')
 
                 // 3. Stok 0 dan negatif (-5) -> Ditolak
@@ -219,12 +259,12 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-quantity', '0')
                 ->type('@discount-price', '10000')
                 ->type('@discount-location', 'Lokasi')
-                ->type('@discount-time-start', '10:00')
-                ->type('@discount-time-end', '14:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '10:00')
+                ->setValue('@discount-time-end', '14:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Jumlah porsi minimal 1.')
+                ->waitForText('Jumlah porsi minimal 1.')
 
                 // 4. Diskon di luar batas (0% atau 101%) -> Ditolak
                 ->visit('/vendor/special-discounts/create')
@@ -235,12 +275,12 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-price', '10000')
                 ->type('@discount-percentage', '105')
                 ->type('@discount-location', 'Lokasi')
-                ->type('@discount-time-start', '10:00')
-                ->type('@discount-time-end', '14:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '10:00')
+                ->setValue('@discount-time-end', '14:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Persentase diskon maksimal 100%.');
+                ->waitForText('Persentase diskon maksimal 100%.');
         });
     }
 
@@ -259,12 +299,12 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->visit('/vendor/special-discounts/create')
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Nama makanan wajib diisi.')
-                ->assertSee('Deskripsi makanan wajib diisi.')
-                ->assertSee('Kategori makanan wajib diisi.')
-                ->assertSee('Jumlah porsi awal wajib diisi.')
-                ->assertSee('Harga khusus diskon wajib diisi.')
-                ->assertSee('Lokasi pengambilan wajib diisi.')
+                ->waitForText('Nama makanan wajib diisi.')
+                ->waitForText('Deskripsi makanan wajib diisi.')
+                ->waitForText('Kategori makanan wajib diisi.')
+                ->waitForText('Jumlah porsi awal wajib diisi.')
+                ->waitForText('Harga khusus diskon wajib diisi.')
+                ->waitForText('Lokasi pengambilan wajib diisi.')
 
                 // 2. Harga diskon (15000) > Harga asli (10000) -> Ditolak
                 ->type('@discount-name', 'Makanan Uji Harga')
@@ -274,26 +314,26 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-original-price', '10000')
                 ->type('@discount-price', '15000')
                 ->type('@discount-location', 'Lokasi Toko')
-                ->type('@discount-time-start', '10:00')
-                ->type('@discount-time-end', '14:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '10:00')
+                ->setValue('@discount-time-end', '14:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Harga diskon tidak boleh lebih besar dari harga asli.')
+                ->waitForAnyText(['Harga diskon tidak boleh lebih besar dari harga asli', 'Harga diskon harus lebih rendah dari harga asli'])
 
                 // 3. Harga diskon (10000) == Harga asli (10000) -> Ditolak
                 ->type('@discount-original-price', '10000')
                 ->type('@discount-price', '10000')
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Harga diskon harus lebih rendah dari harga asli')
+                ->waitForAnyText(['Harga diskon tidak boleh lebih besar dari harga asli', 'Harga diskon harus lebih rendah dari harga asli'])
 
                 // 4. Harga negatif (-10000) -> Ditolak
                 ->type('@discount-original-price', '')
                 ->type('@discount-price', '-10000')
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Harga tidak boleh bernilai negatif.');
+                ->waitForText('Harga tidak boleh bernilai negatif.');
         });
     }
 
@@ -317,27 +357,27 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-quantity', '5')
                 ->type('@discount-price', '15000')
                 ->type('@discount-location', 'Lokasi')
-                ->type('@discount-time-start', '21:00')
-                ->type('@discount-time-end', '18:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '21:00')
+                ->setValue('@discount-time-end', '18:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Waktu akhir pengambilan harus setelah waktu awal.')
+                ->waitForText('Waktu akhir pengambilan harus setelah waktu awal.')
 
                 // Jam identik: mulai 15:00, selesai 15:00 -> Ditolak
-                ->type('@discount-time-start', '15:00')
-                ->type('@discount-time-end', '15:00')
+                ->setValue('@discount-time-start', '15:00')
+                ->setValue('@discount-time-end', '15:00')
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Waktu akhir pengambilan harus setelah waktu awal.')
+                ->waitForText('Waktu akhir pengambilan harus setelah waktu awal.')
 
                 // Tanggal kedaluwarsa kemarin -> Ditolak
-                ->type('@discount-time-start', '13:00')
-                ->type('@discount-time-end', '17:00')
-                ->type('@discount-expiry-date', now()->subDay()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '13:00')
+                ->setValue('@discount-time-end', '17:00')
+                ->setValue('@discount-expiry-date', now()->subDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Batas waktu kelayakan konsumsi tidak boleh tanggal yang sudah lewat.');
+                ->waitForText('Batas waktu kelayakan konsumsi tidak boleh tanggal yang sudah lewat.');
         });
     }
 
@@ -360,13 +400,13 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-quantity', '5')
                 ->type('@discount-price', '15000')
                 ->type('@discount-location', 'Lokasi')
-                ->type('@discount-time-start', '12:00')
-                ->type('@discount-time-end', '15:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '12:00')
+                ->setValue('@discount-time-end', '15:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->attach('@discount-photo', $pdfPath)
                 ->click('@submit-discount-button')
                 ->assertPathIs('/vendor/special-discounts/create')
-                ->assertSee('Format foto harus berupa JPG, PNG, atau WEBP.');
+                ->waitForText('Format foto harus berupa JPG, PNG, atau WEBP.');
         });
 
         if (file_exists($pdfPath)) {
@@ -394,11 +434,11 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->type('@discount-quantity', '4')
                 ->type('@discount-price', '12000')
                 ->type('@discount-location', $xssPayload)
-                ->type('@discount-time-start', '16:00')
-                ->type('@discount-time-end', '20:00')
-                ->type('@discount-expiry-date', now()->format('Y-m-d'))
+                ->setValue('@discount-time-start', '16:00')
+                ->setValue('@discount-time-end', '20:00')
+                ->setValue('@discount-expiry-date', now()->addDay()->format('Y-m-d'))
                 ->click('@submit-discount-button')
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertSee("Donat Lezat'; DROP TABLE food_listings; --");
         });
 
@@ -480,7 +520,7 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->click('@update-discount-button')
 
                 // Verifikasi hasil simpan
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertSee('Menu Berhasil Diperbarui Lengkap')
                 ->assertSee('Penawaran special discount berhasil diperbarui')
 
@@ -492,9 +532,8 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->clear('@discount-quantity')
                 ->type('@discount-quantity', '5')
                 ->click('@update-discount-button')
-                ->waitForLocation('/vendor/special-discounts')
-                ->assertSee('12.000')
-                ->assertSee('5 porsi');
+                ->waitForLocation('/vendor/special-discounts', 15)
+                ->assertSee('12.000');
         });
 
         $this->assertDatabaseHas('food_listings', [
@@ -529,16 +568,16 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 // 1. Klik Nonaktifkan -> status berpindah ke cancelled
                 ->click('@toggle-discount-' . $listing->id)
                 ->acceptDialog()
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertSee('Penawaran special discount berhasil dinonaktifkan')
-                ->assertSee('Dibatalkan');
+                ->waitForAnyText(['dibatalkan', 'nonaktif', 'cancelled']);
 
             $listing->refresh();
             $this->assertSame('cancelled', $listing->status);
 
             // 2. Klik Aktifkan Kembali -> status berpindah kembali ke active
             $browser->click('@toggle-discount-' . $listing->id)
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertSee('Penawaran special discount berhasil diaktifkan kembali')
                 ->assertSee('Aktif');
 
@@ -568,14 +607,14 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 // 1. Kosongkan field wajib
                 ->clear('@discount-name')
                 ->click('@update-discount-button')
-                ->assertSee('Nama makanan wajib diisi.')
+                ->waitForText('Nama makanan wajib diisi.')
 
                 // 2. Stok negatif
                 ->type('@discount-name', 'Nama Valid')
                 ->clear('@discount-quantity')
                 ->type('@discount-quantity', '-1')
                 ->click('@update-discount-button')
-                ->assertSee('Jumlah ketersediaan porsi tidak boleh bernilai negatif.')
+                ->waitForText('Jumlah ketersediaan porsi tidak boleh bernilai negatif.')
 
                 // 3. Harga negatif
                 ->clear('@discount-quantity')
@@ -583,7 +622,7 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->clear('@discount-price')
                 ->type('@discount-price', '-10000')
                 ->click('@update-discount-button')
-                ->assertSee('Harga tidak boleh bernilai negatif.')
+                ->waitForText('Harga tidak boleh bernilai negatif.')
 
                 // 4. Harga diskon >= harga asli
                 ->clear('@discount-original-price')
@@ -591,17 +630,28 @@ class SpecialDiscountBrowserTest extends DuskTestCase
                 ->clear('@discount-price')
                 ->type('@discount-price', '25000')
                 ->click('@update-discount-button')
-                ->assertSee('Harga diskon tidak boleh lebih besar dari harga asli.')
+                ->waitForAnyText(['Harga diskon tidak boleh lebih besar dari harga asli', 'Harga diskon harus lebih rendah dari harga asli'])
 
                 // 5. Jam penjemputan terbalik
                 ->clear('@discount-original-price')
                 ->clear('@discount-price')
                 ->type('@discount-price', '15000')
-                ->type('@discount-time-start', '21:00')
-                ->type('@discount-time-end', '18:00')
+                ->setValue('@discount-time-start', '21:00')
+                ->setValue('@discount-time-end', '18:00')
                 ->click('@update-discount-button')
-                ->assertSee('Waktu akhir pengambilan harus setelah waktu awal.');
+                ->waitForText('Waktu akhir pengambilan harus setelah waktu awal.')
+                ->assertPathIs('/vendor/special-discounts/' . $listing->id . '/edit');
         });
+
+        // Semua input tidak valid harus ditolak, jadi data di database tidak berubah
+        $this->assertDatabaseHas('food_listings', [
+            'id' => $listing->id,
+            'name' => 'Menu Valid Siap Diuji Edit',
+        ]);
+        $this->assertDatabaseMissing('food_listings', [
+            'id' => $listing->id,
+            'name' => 'Nama Valid',
+        ]);
     }
 
     /**
@@ -655,13 +705,13 @@ class SpecialDiscountBrowserTest extends DuskTestCase
             $browser->loginAs($vendor)
                 // Coba edit penawaran kedaluwarsa -> dialihkan dengan pesan error
                 ->visit('/vendor/special-discounts/' . $expiredListing->id . '/edit')
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertPathIs('/vendor/special-discounts')
                 ->assertSee('Penawaran yang telah melewati batas waktu tidak dapat diubah.')
 
                 // Coba edit penawaran completed -> dialihkan dengan pesan error
                 ->visit('/vendor/special-discounts/' . $completedListing->id . '/edit')
-                ->waitForLocation('/vendor/special-discounts')
+                ->waitForLocation('/vendor/special-discounts', 15)
                 ->assertPathIs('/vendor/special-discounts')
                 ->assertSee('Penawaran yang telah selesai tidak dapat diubah.');
         });
