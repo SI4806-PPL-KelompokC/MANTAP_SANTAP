@@ -23,9 +23,26 @@ class StoreSpecialDiscountRequest extends FormRequest
             'pickup_time_end' => ['required', 'date_format:H:i', 'after:pickup_time_start'],
             'expiry_date' => ['required', 'date', 'after_or_equal:today'],
             'price' => ['required', 'numeric', 'min:0'],
+            'original_price' => ['nullable', 'numeric', 'min:0'],
             'discount_percentage' => ['nullable', 'integer', 'min:1', 'max:100'],
             'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($this->filled('original_price') && is_numeric($this->input('original_price')) && is_numeric($this->input('price'))) {
+                $price = (float) $this->input('price');
+                $origPrice = (float) $this->input('original_price');
+
+                if ($price > $origPrice) {
+                    $validator->errors()->add('price', 'Harga diskon tidak boleh lebih besar dari harga asli.');
+                } elseif ($price == $origPrice) {
+                    $validator->errors()->add('price', 'Harga diskon harus lebih rendah dari harga asli (tidak boleh sama).');
+                }
+            }
+        });
     }
 
     public function messages(): array
@@ -45,6 +62,8 @@ class StoreSpecialDiscountRequest extends FormRequest
             'price.required' => 'Harga khusus diskon wajib diisi.',
             'price.numeric' => 'Harga harus berupa angka.',
             'price.min' => 'Harga tidak boleh bernilai negatif.',
+            'original_price.numeric' => 'Harga asli harus berupa angka.',
+            'original_price.min' => 'Harga asli tidak boleh bernilai negatif.',
             'discount_percentage.integer' => 'Persentase diskon harus berupa bilangan bulat.',
             'discount_percentage.min' => 'Persentase diskon minimal 1%.',
             'discount_percentage.max' => 'Persentase diskon maksimal 100%.',

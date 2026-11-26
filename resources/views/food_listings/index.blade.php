@@ -19,16 +19,52 @@
         </a>
     </div>
 
+    <form method="GET" action="{{ route('food-listings.index') }}" class="card mb-4" dusk="food-filters">
+        <div class="card-body row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="mechanism" class="form-label">Mekanisme</label>
+                <select id="mechanism" name="mechanism" class="form-select">
+                    <option value="">Semua mekanisme</option>
+                    @foreach(['donation' => 'Donasi', 'special_discount' => 'Special Discount'] as $value => $label)
+                        <option value="{{ $value }}" @selected(request('mechanism') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label">Status makanan</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Semua status</option>
+                    @foreach(['pending' => 'Pending', 'active' => 'Aktif', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'] as $value => $label)
+                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="approval_status" class="form-label">Validasi Admin</label>
+                <select id="approval_status" name="approval_status" class="form-select">
+                    <option value="">Semua validasi</option>
+                    @foreach(['pending' => 'Menunggu Validasi', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $value => $label)
+                        <option value="{{ $value }}" @selected(request('approval_status') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3 d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">Terapkan</button>
+                <a class="btn btn-secondary" href="{{ route('food-listings.index') }}">Reset filter</a>
+            </div>
+        </div>
+    </form>
+
     <div class="card rounded-4 shadow-sm border-0">
         <div class="card-body p-0">
             @if ($listings->isEmpty())
                 <div class="text-center py-5 px-3">
                     <h5 class="fw-semibold mb-2">
-                        Belum ada makanan surplus
+                        {{ request()->filled('mechanism') || request()->filled('status') || request()->filled('approval_status') ? 'Tidak ada makanan sesuai filter' : 'Belum ada makanan surplus' }}
                     </h5>
 
                     <p class="text-secondary mb-3">
-                        Kamu belum mengajukan makanan surplus.
+                        Coba ubah filter atau tambahkan pengajuan makanan baru.
                     </p>
 
                     <a href="{{ route('food-listings.create') }}"
@@ -57,13 +93,13 @@
                             @foreach ($listings as $item)
                                 <tr>
                                     <td class="ps-4">
-                                        <div class="fw-bold">
-                                            {{ $item->name }}
+                                        <div class="d-flex align-items-center gap-3">
+                                            @include('shared.food-thumbnail', ['listing' => $item, 'size' => 64])
+                                            <div>
+                                                <div class="fw-bold text-break">{{ $item->name }}</div>
+                                                <small class="text-secondary">{{ $item->category }}</small>
+                                            </div>
                                         </div>
-
-                                        <small class="text-secondary">
-                                            {{ $item->category }}
-                                        </small>
                                     </td>
 
                                     <td>
@@ -127,6 +163,19 @@
                                                 </a>
                                             @endif
 
+                                            @if ($item->mechanism === 'special_discount' && $item->status !== 'completed')
+                                                @unless ($item->approval_status === 'pending' && $item->status === 'pending')
+                                                    <a href="{{ route('vendor.special-discounts.edit', $item) }}" class="btn btn-sm btn-outline-primary" dusk="edit-discount-{{ $item->id }}">Ubah diskon</a>
+                                                @endunless
+                                                @if ($item->status === 'cancelled')
+                                                    <form method="POST" action="{{ route('vendor.special-discounts.toggle-status', $item) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button class="btn btn-sm btn-outline-success" type="submit" dusk="toggle-discount-{{ $item->id }}">Aktifkan diskon</button>
+                                                    </form>
+                                                @endif
+                                            @endif
+
                                             @if (in_array($item->status, ['pending', 'active'], true))
                                                 <button
                                                     type="button"
@@ -141,6 +190,7 @@
                                             @if (
                                                 ! ($item->approval_status === 'pending' && $item->status === 'pending')
                                                 && ! in_array($item->status, ['pending', 'active'], true)
+                                                && ! ($item->mechanism === 'special_discount' && $item->status !== 'completed')
                                             )
                                                 <span class="text-muted small">
                                                     Tidak ada aksi
@@ -151,17 +201,15 @@
                                 </tr>
 
                                 {{-- Catatan revisi dari Admin (PBI-09) --}}
-                                @if ($item->approval_status === 'rejected' && $item->revision_notes)
+                                @if ($item->approval_status === 'rejected' && filled($item->revision_notes))
                                     <tr>
                                         <td colspan="7" class="px-4">
-                                            <div class="alert alert-danger mb-2">
-                                                <strong>
-                                                    Catatan Revisi dari Admin:
-                                                </strong>
-
-                                                <p class="mb-0 mt-1">
-                                                    {{ $item->revision_notes }}
-                                                </p>
+                                            <button class="btn btn-sm btn-outline-danger revision-toggle mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#revision-notes-{{ $item->id }}" aria-expanded="false" aria-controls="revision-notes-{{ $item->id }}" dusk="revision-toggle-{{ $item->id }}">Lihat catatan revisi <svg class="revision-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                                            <div class="collapse mb-3" id="revision-notes-{{ $item->id }}" dusk="revision-panel-{{ $item->id }}">
+                                                <div class="card card-body bg-light">
+                                                    <h2 class="h6 fw-semibold">Catatan revisi: {{ $item->name }}</h2>
+                                                    <p class="mb-0 text-break" style="white-space: pre-wrap;">{{ $item->revision_notes }}</p>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>

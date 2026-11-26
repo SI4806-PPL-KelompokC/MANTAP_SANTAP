@@ -9,16 +9,25 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class FoodListingController extends Controller
 {
     public function index(Request $request): View
     {
-        $listings = FoodListing::query()
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->paginate(10);
+        $filters = $request->validate([
+            'mechanism' => ['nullable', Rule::in(FoodListing::MECHANISMS)],
+            'status' => ['nullable', Rule::in(FoodListing::STATUSES)],
+            'approval_status' => ['nullable', Rule::in(FoodListing::APPROVAL_STATUSES)],
+        ]);
+        $query = FoodListing::query()->where('user_id', $request->user()->id);
+        foreach (['mechanism', 'status', 'approval_status'] as $field) {
+            if (filled($filters[$field] ?? null)) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+        $listings = $query->latest()->paginate(10)->withQueryString();
 
         return view('food_listings.index', compact('listings'));
     }
@@ -37,7 +46,7 @@ class FoodListingController extends Controller
             $photoPath = $request->file('photo')->store('food-listings', 'public');
         }
 
-        $foodListing = new FoodListing();
+        $foodListing = new FoodListing;
         $foodListing->user_id = $request->user()->id;
         $foodListing->name = $validated['name'];
         $foodListing->description = $validated['description'];

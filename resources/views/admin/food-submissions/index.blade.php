@@ -11,18 +11,6 @@
         </p>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="alert alert-danger">
-            {{ session('error') }}
-        </div>
-    @endif
-
     <div class="card rounded-4 shadow-sm">
         <div class="card-body p-4">
             <div class="mb-4">
@@ -33,16 +21,31 @@
             </div>
 
             @forelse ($foodListings as $foodListing)
-                <div class="border rounded-3 p-3 mb-3">
-                    <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
-                        <div>
+                <div class="submission-card border rounded-4 p-3 p-lg-4 mb-4">
+                    <div class="row g-4">
+                        <div class="col-md-8">
+                            <div class="d-flex gap-3 mb-3">
+                                @include('shared.food-thumbnail', ['listing' => $foodListing, 'size' => 128])
+                                <div>
+                                    <p class="small text-secondary mb-1">Foto pengajuan</p>
+                                    <p class="small mb-0">{{ $foodListing->mechanism === 'donation' ? 'Donasi' : 'Special Discount' }}</p>
+                                </div>
+                            </div>
                             <h3 class="h6 fw-bold mb-1">
                                 {{ $foodListing->name }}
                             </h3>
 
-                            <p class="text-body-secondary small mb-2">
-                                Vendor: {{ $foodListing->user->name ?? 'Tidak diketahui' }}
-                            </p>
+                            <div class="bg-light rounded-3 p-3 mb-3" dusk="submission-vendor-{{ $foodListing->id }}">
+                                <h4 class="h6 fw-semibold">Informasi Vendor</h4>
+                                <dl class="row small mb-0">
+                                    <dt class="col-sm-4">Nama akun</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->name ?? 'Tidak tersedia' }}</dd>
+                                    <dt class="col-sm-4">Email</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->email ?? 'Belum diisi' }}</dd>
+                                    <dt class="col-sm-4">Telepon</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->phone_number ?: 'Belum diisi' }}</dd>
+                                    <dt class="col-sm-4">Nama usaha</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->vendorProfile?->vendor_name ?: 'Belum diisi' }}</dd>
+                                    <dt class="col-sm-4">Alamat usaha</dt><dd class="col-sm-8 text-break">{{ $foodListing->user?->vendorProfile?->vendor_address ?: 'Belum diisi' }}</dd>
+                                </dl>
+                                <p class="small text-secondary mt-2 mb-0">Data usaha berasal dari profil Vendor dan bukan bukti verifikasi legalitas usaha.</p>
+                            </div>
 
                             <p class="mb-1">
                                 <strong>Kategori:</strong> {{ $foodListing->category }}
@@ -76,7 +79,7 @@
                             </p>
                         </div>
 
-                        <div class="d-flex flex-column gap-3" style="min-width: 250px;">
+                        <div class="col-md-4 d-flex flex-column gap-3">
                             <span class="badge bg-warning-subtle text-warning-emphasis align-self-md-end">
                                 Menunggu Validasi
                             </span>
@@ -96,7 +99,9 @@
                             <form
                                 action="{{ route('admin.food-submissions.reject', $foodListing) }}"
                                 method="POST"
-                                onsubmit="return confirm('Yakin ingin menolak pengajuan makanan ini?')"
+                                id="reject-form-{{ $foodListing->id }}"
+                                data-rejection-form
+                                data-confirm-modal="reject-modal-{{ $foodListing->id }}"
                             >
                                 @csrf
 
@@ -114,10 +119,29 @@
                                     required
                                 >{{ old('revision_notes') }}</textarea>
 
-                                <button type="submit" class="btn btn-danger btn-sm w-100 mt-2">
+                                <button type="submit" class="btn btn-danger btn-sm w-100 mt-2" dusk="review-rejection-{{ $foodListing->id }}">
                                     Tolak Pengajuan
                                 </button>
                             </form>
+                            <div class="modal" id="reject-modal-{{ $foodListing->id }}" tabindex="-1" aria-labelledby="reject-title-{{ $foodListing->id }}" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h2 class="modal-title fs-5" id="reject-title-{{ $foodListing->id }}">Konfirmasi penolakan</h2>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Tolak pengajuan <strong>{{ $foodListing->name }}</strong>?</p>
+                                            <h3 class="h6">Catatan revisi</h3>
+                                            <p class="text-break mb-0" style="white-space: pre-wrap;" data-rejection-notes-preview dusk="rejection-preview-{{ $foodListing->id }}"></p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" dusk="cancel-rejection-{{ $foodListing->id }}">Kembali</button>
+                                            <button type="button" class="btn btn-danger" data-confirm-rejection data-form-id="reject-form-{{ $foodListing->id }}" dusk="confirm-rejection-{{ $foodListing->id }}">Konfirmasi Penolakan</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

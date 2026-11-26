@@ -9,7 +9,8 @@
                 <div class="d-flex align-items-center mb-4">
                     <div>
                         <span class="badge bg-danger-subtle text-danger fw-semibold mb-2">Jalur Special Discount</span>
-                        <h1 class="h3 fw-bold mb-1">Buat Penawaran Diskon Makanan</h1>
+                        <p class="page-eyebrow mb-2">Pengajuan makanan</p>
+                    <h1 class="h3 fw-bold mb-1">Buat Penawaran Diskon Makanan</h1>
                         <p class="text-secondary mb-0">Tawarkan makanan surplus berkualitas dengan harga terjangkau bagi masyarakat sebelum waktu operasional toko berakhir.</p>
                     </div>
                 </div>
@@ -61,7 +62,17 @@
                     <div class="card bg-primary-subtle border-0 p-3 mb-3 rounded-3">
                         <h6 class="fw-bold mb-3 text-primary-emphasis">Pengaturan Harga Khusus</h6>
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label for="original_price" class="form-label fw-semibold">Harga Normal Asli (Rp)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">Rp</span>
+                                    <input type="number" step="0.01" class="form-control @error('original_price') is-invalid @enderror" id="original_price" name="original_price" value="{{ old('original_price') }}" placeholder="Contoh: 30000" dusk="discount-original-price">
+                                </div>
+                                @error('original_price')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-4">
                                 <label for="price" class="form-label fw-semibold">Harga Diskon (Rp) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text">Rp</span>
@@ -71,7 +82,7 @@
                                     <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @enderror
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label for="discount_percentage" class="form-label fw-semibold">Persentase Diskon (%)</label>
                                 <div class="input-group">
                                     <input type="number" class="form-control @error('discount_percentage') is-invalid @enderror" id="discount_percentage" name="discount_percentage" value="{{ old('discount_percentage') }}" min="1" max="100" placeholder="Opsional, contoh: 50" dusk="discount-percentage">

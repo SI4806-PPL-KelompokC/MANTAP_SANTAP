@@ -1,3 +1,4 @@
+
 <?php
 
 namespace Tests\Browser;
@@ -8,14 +9,20 @@ use Tests\DuskTestCase;
 
 class ExampleTest extends DuskTestCase
 {
-    /**
-     * A basic browser test example.
-     */
-    public function test_basic_example(): void
+    use DatabaseMigrations;
+
+    public function test_guest_can_open_santap_homepage_and_follow_login_link(): void
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/')
-                ->waitForText("Let's get started");
+                ->assertPathIs('/')
+                ->assertSeeIn('h1', 'Selamat datang di SANTAP')
+                ->assertSeeLink('Daftar akun')
+                ->assertSeeLink('Masuk')
+                ->clickLink('Masuk')
+                ->waitForLocation('/login')
+                ->assertPresent('input[name="email"]')
+                ->assertPresent('input[name="password"]');
         });
     }
 }
