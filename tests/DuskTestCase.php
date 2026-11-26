@@ -30,6 +30,13 @@ abstract class DuskTestCase extends BaseTestCase
     protected function tearDown(): void
     {
         try {
+            if (getenv('SANTAP_DUSK_VISIBLE') === '1') {
+                // Keep the final browser state readable during demonstrations only.
+                foreach (static::$browsers as $browser) {
+                    $browser->pause(3000);
+                }
+            }
+
             // A fresh browser per test isolates cookies, DOM state and viewport.
             static::closeAll();
         } finally {
@@ -54,6 +61,15 @@ abstract class DuskTestCase extends BaseTestCase
 
         if (! $this->hasHeadlessDisabled()) {
             $options->addArguments(['--headless=new', '--disable-gpu']);
+        }
+
+        if (getenv('SANTAP_DUSK_VISIBLE') === '1') {
+            // Suppress Chrome password dialogs only in opt-in demonstration sessions.
+            $options->setExperimentalOption('prefs', [
+                'credentials_enable_service' => false,
+                'profile.password_manager_enabled' => false,
+                'profile.password_manager_leak_detection' => false,
+            ]);
         }
 
         if ($binary = env('DUSK_CHROME_BINARY')) {

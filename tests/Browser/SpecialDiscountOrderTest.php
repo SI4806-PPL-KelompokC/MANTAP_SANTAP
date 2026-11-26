@@ -57,9 +57,14 @@ class SpecialDiscountOrderTest extends DuskTestCase
                 ->type('@quantity-input', '3')
                 ->select('@pickup-method-select', 'pickup')
                 ->type('@notes-input', 'Saya ambil tepat pukul 20.00 WIB')
-                ->click('@submit-order-button');
+                ->click('@submit-order-button')
+                // The detail page is rendered only after the order transaction commits.
+                ->waitFor('@order-code', 10);
 
-            $order = Order::firstOrFail();
+            $order = Order::query()
+                ->where('user_id', $customer->id)
+                ->where('vendor_id', $vendor->id)
+                ->sole();
 
             $browser->waitForLocation('/orders/' . $order->id)
                 ->assertSeeIn('@order-code', $order->order_code)
