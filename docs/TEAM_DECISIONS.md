@@ -427,3 +427,194 @@ Panduan eksekusi dan expected result parsial F18–F21: [TESTING_GUIDELINES.md](
 ## Risiko dan batasan
 
 PBI-18 masih PENDING menurut PM meskipun sebagian view tersedia. Pembuktian simultan, definisi aktif lintas lifecycle, dan penyelarasan schema tetap harus dilaporkan terpisah. Status listing completed akibat stok habis tidak membuktikan pengambilan atau penyaluran telah selesai.
+
+
+---
+
+# DEC-017 — Kelayakan Approval, Revisi dan Resubmission Listing
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP, melalui finalisasi aturan bisnis Sprint 2.
+
+## Decision
+
+1. Listing `cancelled` tidak boleh diaktifkan kembali melalui approval biasa. Listing expired, stok habis atau tidak memenuhi ketentuan tidak boleh di-approve; kelayakan diperiksa ketika Admin bertindak.
+2. Vendor dapat memperbaiki listing `rejected` miliknya dan mengajukannya ulang menggunakan listing yang sama. Resubmission mengembalikan `approval_status` ke `pending`; riwayat keputusan sebelumnya harus tetap dapat ditelusuri.
+3. Perubahan penting pada listing yang telah disetujui harus melalui aturan validasi ulang. Perubahan listing tidak boleh mengubah transaksi historis.
+
+## Hubungan dengan keputusan lama dan konflik
+
+DEC-005/010 tetap menjadi baseline satu `food_listings` dan pemisahan approval/availability. DEC-013 tetap APPROVED untuk transisi pending menjadi approved/active, tetapi pemeriksaan approval pending saja tidak cukup: keputusan ini memperjelas prasyarat kelayakan dan melarang pengaktifan cancelled melalui approval biasa. Ini pengetatan resmi, bukan penghapusan isi/status DEC-013.
+
+Kontrak implementasi edit yang semula hanya pending perlu diperluas secara terarah untuk revisi rejected; bukan izin edit semua status. Reactivation melalui jalur pengelolaan diskon existing perlu ditinjau terpisah; keputusan ini tidak mengesahkan reactivation cancelled secara umum.
+
+## Detail yang masih memerlukan spesifikasi
+
+**NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** daftar perubahan penting, matriks field/state yang editable, pemetaan availability selama revisi/validasi ulang, perlakuan transaksi aktif, penyimpanan riwayat keputusan, batas waktu expiry (tanggal/jam/zona waktu), dan kriteria kelayakan tambahan. Jangan membuat status database atau schema audit baru berdasarkan asumsi. Persetujuan perilaku tidak otomatis menyetujui bentuk migration.
+
+## Dampak dan koordinasi
+
+Michael04 Improvement, Gladys08 Improvement/07–09, Farhan13 Replacement, Queen pengelolaan diskon; FoodListing/controllers/requests/views, `food_listings` dan referensi transaksi. SLA mengikuti DEC-021; integrasi dan regression harus menguji cancelled/expired/stock0, resubmission identitas sama, riwayat serta histori transaksi tetap.
+
+---
+
+# DEC-018 — Pembayaran Eksternal dan Verifikasi Manual Vendor
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP.
+
+## Decision
+
+1. Pembayaran dilakukan di luar aplikasi melalui transfer rekening atau QRIS Vendor. SANTAP menampilkan nama penerima, informasi rekening/QRIS dan total tagihan.
+2. Customer melakukan transfer lalu menandai bahwa pembayaran telah dilakukan. Penandaan Customer tidak sama dengan pembayaran terverifikasi.
+3. Vendor memeriksa penerimaan dana secara manual dan mengonfirmasi pembayaran.
+4. Screenshot bukti transfer tidak wajib; jangan menambahkan kewajiban upload baru. Tidak menggunakan payment gateway atau verifikasi pembayaran otomatis.
+5. Pembayaran mengikuti urutan penerimaan pesanan dan guard pemenuhan pada DEC-019. Verifikasi pembayaran bukan peristiwa pengurangan stok kedua.
+
+## Hubungan dan detail yang masih memerlukan spesifikasi
+
+Melengkapi DEC-011; status pembayaran tetap terpisah dari status order sesuai pedoman tim. **NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** nama/nilai status database, field rekening/QRIS dan snapshot tagihan, validasi pilihan/metode, hak akses data pembayaran, penyimpanan penandaan/verifikasi beserta timestamp, penanganan salah bayar/nominal tidak cocok serta refund bila relevan. Tidak ada kontrak gateway, upload wajib, refund otomatis atau migration yang disetujui melalui keputusan ini.
+
+## Dampak dan koordinasi
+
+Michael22–24 pemilik pembayaran; Farhan31–33 untuk penerimaan dan fulfillment, Gladys25–27 untuk biaya/total, Hafsya34–36 untuk stok. Satu jalur perhitungan tagihan dan verifikasi, ownership Vendor/Customer harus tetap diperiksa backend.
+
+---
+
+# DEC-019 — Lifecycle Order, Reservasi Stok dan Target Respons
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP.
+
+## Decision
+
+Alur bisnis: Customer membuat pesanan → Vendor menerima/menolak → Customer membayar → Vendor memverifikasi → Vendor menyiapkan → Pickup/Delivery → Selesai. Cabang penolakan tidak dilanjutkan ke pembayaran/pemenuhan.
+
+1. Stok direservasi/dikurangi **sekali saat pesanan berhasil dibuat**, sesuai integritas atomic DEC-011. Jangan mengurangi ulang saat diterima, dibayar, diverifikasi, disiapkan atau diserahkan.
+2. Vendor dapat menolak pesanan sebelum pembayaran terverifikasi. Pesanan ditolak atau dibatalkan mengembalikan stok yang telah direservasi **tepat satu kali**, sesuai eligibility. Restock bukan izin mengaktifkan listing yang tidak layak.
+3. Pesanan tidak boleh masuk tahap pemenuhan yang membutuhkan pembayaran sebelum Vendor memverifikasi pembayaran.
+4. Target respons Vendor **30 menit**. Target pembayaran Customer setelah diterima Vendor **30 menit**. Jika melewati target, tandai untuk tindak lanjut; jangan menerapkan auto-cancel tanpa keputusan dan acceptance criteria tambahan.
+5. Perhatikan kedaluwarsa makanan; pesanan baru untuk listing yang sudah expired tidak boleh dibuat.
+
+## Hubungan dengan keputusan lama dan batasan
+
+Memperjelas DEC-011: pengurangan dasar sudah ada di Sprint 1, sehingga PBI-34 berfokus pada verifikasi/integrasi. Ketentuan DEC-011 tentang Customer melihat order miliknya tidak boleh ditafsirkan melarang fungsi Vendor/Admin Sprint 2 yang disetujui; akses baru tetap dibatasi role, ownership Vendor dan cakupan monitoring Admin, bukan akses semua pengguna.
+
+Urutan bisnis di atas bukan daftar nilai enum/database yang otomatis disetujui. Belum ada persetujuan pembatalan otomatis, refund otomatis, atau kebijakan pembatalan sesudah pembayaran terverifikasi. Target waktu adalah indikator tindak lanjut, bukan batas keras yang mengubah status sendiri.
+
+## Detail yang masih memerlukan spesifikasi
+
+**NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** matriks state/actor/transisi, status payment vs fulfillment, awal pengukuran respons Vendor, timestamp dan zona waktu, perilaku batas tepat30 menit, penanganan expiry setelah order dibuat, eligibility restock tiap kondisi listing, hak Customer/Vendor membatalkan, pembatalan sesudah verifikasi dan penanganan pembayaran yang telanjur dikirim. Jangan mengarang aturan atau status untuk menutup detail tersebut.
+
+Tetapkan satu pemilik transisi atomic cancellation/rejection dan efek stok, urutan locking serta mekanisme idempotensi. Implementasi bebas dari double-restock harus dibuktikan termasuk retry dan request simultan; pilihan teknis/schema memerlukan review bersama.
+
+## Dampak dan koordinasi
+
+Farhan31–33 lifecycle order, Michael22–24 pembayaran, Hafsya34–36 stok, Gladys25–27 metode penerimaan, Melita37–39 dan Alil40–42 histori/laporan. Hard dependency: pemenuhan berbayar memerlukan verifikasi24; restock36 terintegrasi memerlukan cancellation33. Pengembangan UI/fixture dapat berlangsung paralel sesuai [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md).
+
+---
+
+# DEC-020 — Delivery Vendor dan Tarif per Kilometer
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP.
+
+## Decision
+
+1. Delivery tersedia hanya jika Vendor mengaktifkan layanan dan mampu mengantarkan pesanan.
+2. Vendor mengatur tarif per kilometer. Biaya delivery dihitung dari **jarak × tarif per kilometer**.
+3. Vendor bertanggung jawab atas pengantaran di luar platform. SANTAP mencatat alamat, metode penerimaan, biaya dan status pesanan.
+4. Tidak mengasumsikan API peta, pelacakan kurir atau integrasi logistik.
+
+## Hubungan dan detail yang masih memerlukan spesifikasi
+
+Melengkapi pilihan pickup baseline Sprint 1 dan DEC-018/019; tidak mengganti lifecycle order. **NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** sumber dan cara menentukan/menyetujui jarak, validasi jarak dan tarif, presisi/pembulatan biaya, batas jangkauan/kemampuan Vendor, field/snapshot alamat-tarif-biaya dan perubahan sesudah submit. Nilai tarif, mekanisme jarak dan layanan eksternal belum disetujui; jangan mengarangnya atau memasang package/API.
+
+## Dampak dan koordinasi
+
+Gladys25–27 pemilik alur delivery/pickup; koordinasi Michael untuk total tagihan, Farhan untuk informasi/pemenuhan Vendor dan pemilik Vendor profile bila menambah konfigurasi usaha. Field atau migration shared harus direview; tidak ada perubahan `users`/`vendor_profiles` yang otomatis disahkan.
+
+---
+
+# DEC-021 — Target Validasi Admin dan Indikator Antrean
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP.
+
+## Decision
+
+1. Target awal validasi Admin adalah **1 jam selama jam operasional yang disepakati**.
+2. Antrean menampilkan waktu tunggu dan indikator keterlambatan.
+3. Keterlambatan tidak otomatis menyetujui atau menolak pengajuan.
+4. Kelayakan dan kedaluwarsa makanan tetap diperiksa saat Admin bertindak sesuai DEC-017; SLA tidak meniadakan guard approval.
+
+## Hubungan dan detail yang masih memerlukan spesifikasi
+
+Melengkapi DEC-013/017 tanpa mengubah status approval secara otomatis. **NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** jadwal operasional, zona waktu, awal waktu tunggu, perhitungan di luar jam operasional/hari libur, waktu antrean resubmission dan batas indikator tepat1 jam. Jangan mengarang jadwal atau menganggap target1 jam berlaku nonstop24 jam.
+
+## Dampak dan koordinasi
+
+Gladys08 Improvement/07–09, Farhan13 untuk resubmission, Alil/Melita bila indikator dipakai pada dashboard/monitoring. Uji waktu tunggu/batas SLA setelah aturan perhitungan disepakati, serta expiry yang berubah selama menunggu.
+
+---
+
+# DEC-022 — Lifecycle Klaim Donasi dan Integritas Stok
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP.
+
+## Decision
+
+1. Alur klaim bisnis: `claimed → picked_up → distributed`. Tahap berikutnya adalah kelanjutan klaim yang sama, bukan klaim baru.
+2. Definisi klaim aktif harus konsisten di seluruh alur; jangan menganggap klaim yang sudah diambil atau disalurkan sebagai klaim baru. Pergantian status tidak boleh dipakai untuk melewati proteksi duplikat yang telah disetujui DEC-016.
+3. Pengurangan dan pengembalian stok dilakukan tepat sekali untuk peristiwa yang memang berhak mengubah stok. Jangan mengurangi ulang saat pickup/distribusi atas porsi yang sudah dialokasikan pada klaim.
+4. Lindungi request bersamaan dengan validasi, transaksi dan penguncian database yang sesuai. Jangan membuat mekanisme stok terpisah yang saling bertentangan.
+5. Model alokasi porsi beberapa relawan tetap mengikuti DEC-016. Bukti request berurutan bukan bukti simultaneous concurrency MySQL.
+
+## Konflik dan hubungan dengan keputusan lama
+
+DEC-012 tetap **PROPOSED**; daftar status/kolom schema yang lebih luas di dalamnya tidak otomatis disahkan. Alur bisnis baru secara eksplisit berhenti pada distributed; jangan mengasumsikan harus menambahkan tahap completed dari usulan lama. Pemakaian status completed/cancelled existing dan migrasi kompatibilitas harus dipetakan sebelum implementasi lifecycle, tanpa mengubah histori.
+
+Gap DEC-016 tentang duplikat yang hanya dicek pada claimed belum terselesaikan hanya dengan pencatatan ini. Invarian konsistensi telah disetujui, tetapi himpunan status yang dikategorikan aktif dan kebijakan klaim ulang tetap perlu spesifikasi. Perilaku existing re-claim setelah cancelled/completed bukan persetujuan bisnis baru. DEC-006 tetap PROPOSED; tidak ada gate organisasi/verifikasi baru.
+
+## Detail yang masih memerlukan spesifikasi
+
+**NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** matriks status aktif/terminal dan duplikat/re-claim pada tiap tahap, actor transisi, kompatibilitas completed/cancelled existing, pembatalan klaim dan eligibility restock bila didukung, timestamp serta validasi bukti distribusi. Tentukan satu pemilik efek stok dan mekanisme idempotensi; jangan membuat boolean/kolom/migration tanpa review schema.
+
+## Dampak dan koordinasi
+
+Queen28–30 pemilik penyelesaian donasi, Melita17 Completion untuk klaim simultan, Hafsya35 sinkronisasi stok, Farhan monitoring listing, Melita39/Alil40–42 monitoring/laporan. Pengujian harus membedakan stok listing habis dari distribusi klaim selesai, memeriksa ownership, transisi berulang, duplikat dan request overlap.
+
+---
+
+# DEC-023 — Konsistensi Monitoring, Metrik dan Histori Transaksi
+
+**Status:** APPROVED
+**Tanggal:** 30 November 2026
+**Persetujuan:** Alil, PM SANTAP.
+
+## Decision
+
+1. Dashboard, monitoring, filter dan ekspor menggunakan definisi status serta metrik yang sama.
+2. Pesanan cancelled tidak dihitung sebagai transaksi berhasil.
+3. Histori transaksi tidak boleh berubah hanya karena listing diperbarui. Tampilan dan laporan histori harus menjaga data transaksi historis, bukan menggantinya dengan data listing terbaru.
+
+## Hubungan dan detail yang masih memerlukan spesifikasi
+
+Melengkapi DEC-017/019/022 dan tidak menetapkan semua order non-cancelled otomatis berhasil. **NEEDS SPECIFICATION / TEAM DECISION REQUIRED:** status yang dihitung berhasil, unit hitung order/item/porsi/claim/listing, nilai order vs dana terverifikasi/pendapatan, perlakuan rejected/refund, tanggal acuan dan zona waktu, batas periode, format export serta cakupan data pribadi. Pemetaan metrik harus satu kontrak, bukan rumus berbeda tiap anggota.
+
+Strategi snapshot/penyimpanan histori, field yang dipertahankan, sumber data transaksi legacy dan join yang mencegah penghitungan ganda perlu review teknis; jangan mengubah data lama atau menyetujui migration berdasarkan dokumen ini saja.
+
+## Dampak dan koordinasi
+
+Melita37–39 riwayat/monitoring, Alil40–42 dashboard/filter/export, Farhan lifecycle order, Queen lifecycle donasi, Michael pembayaran dan pemilik listing. Checkpoint memakai dataset bersama: cancelled tidak berhasil, banyak item/klaim tidak menggandakan hitungan, dan perubahan listing tidak mengubah histori/export transaksi terdahulu.
+
+## Referensi pelaksanaan
+
+Urutan hard dependency vs integration dependency dan checkpoint tiap owner ada pada [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md); ownership/tanggal tetap pada [SPRINT2_PLAN.md](SPRINT2_PLAN.md). Persetujuan DEC-017–023 mencatat aturan bisnis, bukan klaim fitur telah diimplementasikan atau test PASS. Semua status/isi DEC-001–016 dipertahankan sebagai riwayat resmi; penjelasan hubungan/konflik di atas menjadi refinement yang harus dibaca bersama.
