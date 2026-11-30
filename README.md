@@ -1,58 +1,32 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SANTAP — Tim MANTAP
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+SANTAP adalah aplikasi web pengelolaan makanan surplus melalui donasi dan special discount. Vendor mengajukan makanan, Admin memvalidasi pengajuan, Relawan mengklaim porsi donasi, dan Customer memesan makanan diskon.
 
-## About Laravel
+Baseline: Laravel 13, MySQL, Blade, Bootstrap 5 melalui Vite, Laravel Dusk dan PHPUnit. Implementasi Sprint 1 tersedia; Sprint 2 melanjutkan pembayaran, pickup/delivery, penyelesaian donasi, pemenuhan pesanan, stok, histori, dan pelaporan. Adanya kolom atau status tidak berarti suatu fitur telah selesai.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Mulai dari sini
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [Aturan pengembangan dan ownership](AI_TEAM_GUIDELINES.md).
+- [Keputusan resmi tim](docs/TEAM_DECISIONS.md): hanya APPROVED menjadi kontrak; proposal tetap baseline requirement.
+- [Rencana Sprint 2](docs/SPRINT2_PLAN.md): owner, jadwal sumber terbaru dan pekerjaan Sprint 1 yang dibawa kembali.
+- [Panduan integrasi](docs/INTEGRATION_GUIDE.md): dependensi dan kontrak yang perlu dikoordinasikan.
+- [Authentication foundation](docs/AUTH_FOUNDATION.md).
+- [UI dan setup browser testing](docs/UI_TESTING_FOUNDATION.md).
+- [Panduan utama pengujian](docs/TESTING_GUIDELINES.md): isolasi database, runner tanpa pertukaran `.env`, bukti dan retest.
+- [AGENTS.md](AGENTS.md) dan [CLAUDE.md](CLAUDE.md): entry point masing-masing tool AI.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Spesifikasi dan riwayat
 
-## Learning Laravel
+Dokumentasi PBI yang tersedia: [01](docs/PBI-01.md), [02](docs/PBI-02.md), [03](docs/PBI-03.md), [04](docs/PBI-04.md), [05](docs/PBI-05.md), [06](docs/PBI-06.md), [10](docs/PBI-10.md), [11](docs/PBI-11.md), [12](docs/PBI-12.md), [16](docs/PBI-16.md), [17](docs/PBI-17.md), [18](docs/PBI-18.md). Tidak semua PBI sudah mempunyai berkas spesifikasi tersendiri.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Riwayat Sprint 1 dipertahankan: [audit integrasi](docs/SPRINT1_INTEGRATION_AUDIT.md), [UX Phase 1](docs/SPRINT1_UX_PHASE1.md), [regresi UX](docs/FINAL_SPRINT1_UX_REGRESSION.md), dan [pembaruan UI](docs/FINAL_UI_UPGRADE.md). Hasil historis hanya berlaku pada snapshot/run asalnya; bukan bukti PASS HEAD terbaru.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Proposal dan dokumen Sprint Planning disimpan pada folder kerja tim/Jira; lihat referensi sumber dalam rencana Sprint 2. Tautan lokal eksternal repository tidak dijamin tersedia pada clone anggota lain.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Setup dan keselamatan
 
-## Agentic Development
+Gunakan dependency dari `composer.lock` dan `package-lock.json`; ikuti prasyarat serta langkah setup pada panduan testing/UI sebelum menjalankan aplikasi. Jangan memasang ulang Dusk atau menjalankan script setup yang mengubah database tanpa memeriksa isinya.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Credential berada di environment lokal yang tidak di-commit. Database development, demo, dan `santap_dusk` harus terpisah. Sejumlah test mereset schema internal: jalankan hanya pada database testing disposable yang sudah diverifikasi. Jangan memakai hasil test lama sebagai hasil run saat ini.
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Sebelum perubahan, periksa branch dan working tree, pertahankan perubahan lokal, tentukan owner serta shared impact. Perubahan bisnis/schema lintas modul memerlukan keputusan tim; dokumentasi rencana bukan persetujuan implementasi kontrak baru.
