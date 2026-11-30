@@ -17,7 +17,7 @@ Objektif: menutup perbaikan Sprint 1, lalu mengintegrasikan pembayaran, pickup/d
 | PBI-13 Replacement / Farhan | Vendor memperbaiki listing rejected dan mengajukan ulang untuk validasi Admin | 6–11 Des | Michael04, Gladys08; pertahankan riwayat spesifikasi13 Sprint 1 |
 | PBI-17 Completion / Melita | Bukti klaim simultan nyata dan integritas alokasi porsi | 30 Nov–5 Des | Queen28–30, Hafsya35; jangan samakan sequential dengan simultaneous |
 
-Judul di atas mengikuti arahan PM dan planning terbaru; kontrak status/schema yang belum APPROVED tetap perlu diputuskan sebelum implementasi. Tidak ada hasil PASS yang dinyatakan di sini.
+Judul di atas mengikuti arahan PM dan planning terbaru. Aturan bisnis Sprint 2 telah disetujui sebagai [DEC-017–023](TEAM_DECISIONS.md#dec-017--kelayakan-approval-revisi-dan-resubmission-listing); detail schema/status teknis yang belum ditetapkan tetap memerlukan spesifikasi dan review. Tidak ada hasil PASS yang dinyatakan di sini.
 
 ## PBI-22–42 dan ownership
 
@@ -67,7 +67,7 @@ Kalender akademik Kamis–Rabu di atas telah dikonfirmasi PM. Seluruh 25 rentang
 
 ## Checkpoint
 
-1. Sepakati kontrak lintas owner pada [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md); catat keputusan bisnis/schema sebagai usulan sampai APPROVED.
+1. Ikuti aturan bisnis APPROVED DEC-017–023 dan dependency notes pada [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md). Spesifikasikan detail teknis lintas owner yang masih terbuka; perubahan bisnis/schema baru tetap diusulkan sampai disetujui.
 2. Kerjakan improvement dan unit fitur secara paralel pada kontrak yang disepakati; integrasi tidak berarti semua pekerjaan harus menunggu seluruh modul selesai.
 3. Review setiap pekan: progres tiap anggota, FE/BE/Dusk, perubahan shared files, dan PR/dependency yang belum siap.
 4. Integrasi alur payment–fulfillment–cancel–restock dan claim–pickup–distribution–monitoring; uji transisi berulang, ownership, expiry, stok, dan concurrency.
