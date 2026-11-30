@@ -1,6 +1,8 @@
 # Shared UI & Browser Testing Foundation
 
-Branch: `foundation_ui_testing_SPRINT1`. This changes presentation and testing only. Authentication controllers, role contract, User/model schema, and PBI-01–21 are unchanged. See approved DEC-008 and DEC-009.
+Original foundation branch: `foundation_ui_testing_SPRINT1`. The scope statements and verification figures below describe that original foundation change, not the complete current application. See approved DEC-008 and DEC-009.
+
+Documentation reviewed 30 November 2026 on `Alil_SPRINT1`, HEAD `ca93db368ba8f9c2f164e19d04204b52f0447ee5`, with local cleanup/documentation changes. No build or test was run for this review: current execution status **NOT RUN**. Use [TESTING_GUIDELINES.md](TESTING_GUIDELINES.md), sections8–10, as the primary execution/evidence procedure; [SPRINT2_PLAN.md](SPRINT2_PLAN.md) and [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) cover new work. This page retains UI conventions and first-time setup, rather than duplicating the main runner instructions.
 
 ## Frontend setup
 
@@ -66,27 +68,27 @@ Laravel Dusk is a development dependency, auto-discovered by Laravel. Do not dep
 
 1. Install PHP extensions required by Composer, Chrome and the development Composer dependencies (`composer install`).
 2. Create a **dedicated local MySQL database named `santap_dusk`**. Give a dedicated test user privileges only on that database. Do not point Dusk at development/shared/production data.
-3. Copy `.env.dusk.example` to `.env.dusk.local`. Set the LOCAL MySQL host/port/user/password, keep `APP_ENV=dusk`, `DB_CONNECTION=mysql`, `DB_DATABASE=santap_dusk`, and `APP_URL=http://127.0.0.1:8011`. Do not set `DB_URL`.
-4. Generate a separate test key with `php artisan key:generate --env=dusk.local`. Never commit `.env.dusk.local` or any credentials.
+3. Preserve an existing `.env.dusk.local`. `.env.dusk.example` is absent at the review snapshot; use the nonsecret sample in TESTING_GUIDELINES section8 if creating the local file for the first time. Set LOCAL host/port/user/password, `APP_ENV=dusk`, `DB_CONNECTION=mysql`, `DB_DATABASE=santap_dusk`, `APP_URL=http://127.0.0.1:8011`, and no DB_URL. The isolated workstation instance uses port33077; verify the actual target and limited user privileges before testing.
+4. Only on first setup when no test key exists, generate a separate test key with `php artisan key:generate --env=dusk.local`. Never commit `.env.dusk.local` or any credentials.
 5. Run `php artisan config:clear`, then `npm ci` and `npm run build`.
-6. Install ChromeDriver with `php artisan dusk:chrome-driver --detect`. Verify its major version matches the Chrome executable being launched. On Windows, registry detection may lag a Chrome update; install that major explicitly, e.g. `php artisan dusk:chrome-driver 156`. `DUSK_CHROME_BINARY` can select a nonstandard Chrome executable.
+6. Install ChromeDriver with `php artisan dusk:chrome-driver --detect`. Verify its major version matches the Chrome executable being launched. On Windows, registry detection may lag a Chrome update; install that major explicitly, e.g. `php artisan dusk:chrome-driver <MATCHING_MAJOR>` (replace the placeholder, not a literal command). The historical version156 below is not a current version requirement. `DUSK_CHROME_BINARY` can select a nonstandard Chrome executable.
 7. In one terminal, run `php artisan serve --env=dusk.local --host=127.0.0.1 --port=8011 --no-reload`.
-8. In a second terminal, run `php artisan dusk --without-tty`. Close ordinary development activity against this app during the run: Dusk temporarily swaps `.env` with its local Dusk environment and restores it afterward. If the process is forcibly killed, verify restoration from `.env.backup` before normal development.
+8. Keep the dedicated MySQL terminal and Laravel server open, then use a third terminal for the existing local runner/guarded in-process PHPUnit procedure in TESTING_GUIDELINES section9 with `--testdox`. Do not use standard `php artisan dusk` for the no-env-swap workflow: it temporarily swaps `.env` and interruption can leave the wrong environment. Never overwrite `.env` or blindly restore an unverified backup. The workstation runner is local outside Git; a fresh clone does not include it.
 
-The browser suite uses `DatabaseMigrations`, which resets tables in `santap_dusk` before each test. `DuskTestCase::createApplication` checks environment, database connection/name, absent DB_URL and uncached configuration before migration traits run. Do not bypass these checks. The separate web server must use the same Dusk environment. Database transactions and SQLite `:memory:` are unsuitable for sharing data with a separate browser/server process.
+Several browser classes use `DatabaseMigrations`, which resets tables in `santap_dusk`; others migrate and clean fixtures. Inspect each class lifecycle. Full-suite execution may reset the dedicated database and requires a disposable, verified test target. `DuskTestCase::createApplication` checks environment, database connection/name, absent DB_URL and uncached configuration before migration traits run. Do not bypass these checks. The separate web server must use the same Dusk environment. Database transactions and SQLite `:memory:` are unsuitable for sharing data with a separate browser/server process.
 
-Each scenario starts with a fresh browser to isolate cookies, DOM state and viewport. ChromeDriver runs locally on port 9515, Chrome is headless by default, and the application runs on port 8011. Do not expose these services externally. Screenshots, console logs, page sources, and local environment files are ignored by Git.
+Each scenario starts with a fresh browser to isolate cookies, DOM state and viewport. ChromeDriver runs locally on port 9515, Chrome is headless by default; the existing local opt-in `SANTAP_DUSK_VISIBLE=1` demo mode changes the process only and does not require editing test scenarios. In that mode the existing runner selects visible Chrome and DuskTestCase pauses the final browser state. Otherwise keep the normal environment unchanged. The application runs on port 8011. Do not expose these services externally. Screenshots, console logs, page sources, and local environment files are ignored by Git.
 
 ## Smoke test coverage
 
-`tests/Browser/AuthenticationSmokeTest.php` covers:
+The original foundation smoke inventory for `tests/Browser/AuthenticationSmokeTest.php` covered:
 
 - Register page, allowed public roles, registration and authenticated landing page.
 - Existing-user login, logout and rejection of the protected page after logout.
 - Responsive mobile navbar and horizontal-overflow check.
 - Desktop/mobile screenshots for visual review.
 
-Tests submit the real UI forms and use the protected page/guest redirect to verify authentication. They do not implement or test any PBI module.
+Tests submit the real UI forms and use the protected page/guest redirect to verify authentication. This describes the original shared authentication scope; current test methods/providers/groups have expanded. Inspect the actual class and main testing guide before selecting cases; this list is not a current coverage count.
 
 ## Local troubleshooting
 
@@ -107,9 +109,11 @@ Tests submit the real UI forms and use the protected page/guest redirect to veri
 
 ## Scope boundaries
 
-No profile page, profile editing/completion, Vendor Profile, volunteer verification, catalog or transaction module is included. No schema migration is added or changed. Authentication business behavior remains the previously accepted foundation.
+In the original UI/testing foundation change, no profile page, profile editing/completion, Vendor Profile, volunteer verification, catalog or transaction module was included. Later PBI implementations must be read separately; this statement does not describe their current absence. No schema migration is added or changed. Authentication business behavior remains the previously accepted foundation.
 
-## Verification on this workstation
+## Historical verification on this workstation
+
+The following figures are preserved from the original foundation report. Its execution date, commit and source artifacts were not recorded here: **NEEDS CONFIRMATION**. They are not results for HEAD `ca93db3` or the 30 November documentation review; do not reuse these PASS labels as current evidence. Record commit + dirty diff, tester, date/time, JUnit/output and screenshots on each new run. Package/security observations below are historical too, not a fresh dependency audit.
 
 - `npm run build`: passed.
 - `php artisan test`: 34 passed, 153 assertions (SQLite in memory).

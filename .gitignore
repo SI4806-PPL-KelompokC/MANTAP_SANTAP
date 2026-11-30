@@ -37,3 +37,4 @@ Thumbs.db
 !/tests/Browser/screenshots/.gitignore
 !/tests/Browser/console/.gitignore
 !/tests/Browser/source/.gitignore
+/laravel

@@ -2,7 +2,7 @@
 
 **Owner:** Michael William Setiawan Wee (102022400122)  
 **Sprint:** 1  
-**Refinement:** Approved DEC-005, DEC-010, DEC-012 (Food Submission Approval Transition).  
+**Refinement:** Approved DEC-005, DEC-010, DEC-013 (Food Submission Approval Transition).
 **Kebutuhan Fungsional:** FR-03 / UC-03 alur alternatif 3b.
 
 ## 1. Scope & Flow

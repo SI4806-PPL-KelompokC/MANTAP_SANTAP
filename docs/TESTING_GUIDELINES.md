@@ -6,6 +6,18 @@ Cakupan: PBI-01–21 dan 24 flow logis F00–F23.
 
 Dokumen ini adalah rencana/prosedur, bukan laporan test lulus. Seluruh hasil awal **NOT RUN**. Readiness READY bukan PASS. Snapshot kode: Alil_SPRINT1; periksa ulang versi integrasi sesudah merge terbaru sebelum eksekusi, khususnya PBI-06, 09, 15, 18. Penyusunan panduan tidak menjalankan automated tests, installation, migration, server, atau perubahan kode aplikasi.
 
+## Status pemeliharaan — 30 November 2026
+
+Review dokumentasi memakai branch `Alil_SPRINT1`, HEAD `ca93db368ba8f9c2f164e19d04204b52f0447ee5`, dengan cleanup lokal dan perubahan Markdown yang belum di-commit. **Tidak ada test yang dijalankan pada review ini; hasil runtime versi ini NOT RUN.** HEAD saja tidak merepresentasikan working tree dirty; saat run catat commit, diff nonrahasia, waktu WIB, tester, environment, filter, output dan JUnit.
+
+Deadline18 November, readiness/PENDING PBI-06/09/15/18, register F00–F23, inventaris jumlah method/dataset dan risiko pada bagian4–7/11 adalah **snapshot rencana Sprint 1 tanggal17 November**, bukan keadaan HEAD sekarang. Commit asal rencana dan artefak run tidak tercantum: **NEEDS CONFIRMATION**. Pertahankan untuk riwayat; jangan menggunakannya untuk menyatakan fitur sekarang belum ada atau sudah PASS. Bagian8–10 tetap menjadi prosedur; periksa kode/env aktual sebelum eksekusi.
+
+Pemeriksaan file saat review menemukan FoodListingCancelBrowserTest, FoodListingCreateBrowserTest, FoodListingUpdateBrowserTest, SpecialDiscountBrowserTest, SpecialDiscountCustomerBrowserTest, VendorDonationTest/StatusTest serta DonationClaimTest dan test akses/visibilitas/detail donasi. Maka pernyataan lama “Dusk belum tersedia PBI04–18” tidak berlaku sebagai inventaris saat ini. Keberadaan file bukan audit penuh coverage atau PASS. Empat class Authentication/Profile tetap tersedia; jumlah PASS/dataset harus diambil dari run pada snapshot yang dicatat, bukan tabel historis18 kasus.
+
+Bukti simultan belum ditemukan pada skenario dua relawan yang ditelaah: Feature `test_two_relawan_cannot_oversell_available_quantity` dan Browser `test_multiple_relawan_can_claim_partial_portions_until_stock_is_exhausted` berurutan. PBI-17 Completion perlu pembuktian overlap MySQL. Definisi aktif lintas lifecycle tetap perlu keputusan; DEC-012 dan DEC-006 tetap PROPOSED.
+
+Untuk pekerjaan dan jadwal baru gunakan [SPRINT2_PLAN.md](SPRINT2_PLAN.md) dan [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md). Panduan ini tidak menyetujui ulang deadline lama atau kontrak Sprint 2.
+
 ## 1. Sumber dan prinsip pengujian
 
 Sumber: [AI_TEAM_GUIDELINES.md](../AI_TEAM_GUIDELINES.md), [TEAM_DECISIONS.md](TEAM_DECISIONS.md), [UI_TESTING_FOUNDATION.md](UI_TESTING_FOUNDATION.md), proposal FINAL PROPOSAL_SANTAP.pdf Bab 5.1/Tabel 18, seluruh dokumentasi PBI tersedia (01, 02, 03, 04, 05, 10, 11, 16, 17), serta implementasi/test aktual. Angka PASS historis pada dokumentasi bukan hasil run versi terbaru.
@@ -292,11 +304,15 @@ Ganti placeholder lokal. Jika database/user sudah ada, periksa dahulu; jangan DR
 
 ~~~powershell
 if (-not (Test-Path '.env.dusk.local')) {
-    Copy-Item '.env.dusk.example' '.env.dusk.local'
+    if (Test-Path '.env.dusk.example') {
+        Copy-Item '.env.dusk.example' '.env.dusk.local'
+    } else {
+        Write-Host 'Template tidak tersedia: buat .env.dusk.local dari contoh di bawah, hanya untuk database testing.'
+    }
 }
 ~~~
 
-Isi hanya file lokal tersebut:
+Pada snapshot review `.env.dusk.example` tidak ditemukan; jangan menganggap file template disertakan pada clone. Pertahankan `.env.dusk.local` existing. Isi hanya file lokal tersebut:
 
 ~~~dotenv
 APP_NAME=SANTAP
@@ -308,7 +324,7 @@ APP_LOCALE=id
 APP_FALLBACK_LOCALE=en
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
-DB_PORT=3306
+DB_PORT=33077
 DB_DATABASE=santap_dusk
 DB_USERNAME=santap_dusk_user
 DB_PASSWORD="<PASSWORD_LOKAL>"
@@ -322,6 +338,8 @@ MAIL_MAILER=array
 BCRYPT_ROUNDS=4
 ~~~
 
+Port33077 adalah instance testing terisolasi pada workstation Alil; port3306 pada contoh pembuatan database di atas hanya alternatif instance lokal dengan user khusus. Server dan runner wajib memakai instance/port yang sama dan diverifikasi. Nama santap_dusk saja tidak membuktikan server aman.
+
 APP_ENV harus dusk walau suffix file dusk.local. Jangan commit/share password atau APP_KEY. File lokal sudah di-ignore.
 
 ~~~powershell
@@ -331,7 +349,7 @@ php artisan dusk:chrome-driver --detect
 & '.\vendor\laravel\dusk\bin\chromedriver-win.exe' --version
 ~~~
 
-Jangan key generation tanpa --env=dusk.local. Jika registry Windows keliru, pilih driver sesuai executable Chrome aktual, misalnya php artisan dusk:chrome-driver 157 hanya untuk Chrome157. DUSK_CHROME_BINARY dapat memilih executable nonstandar. Error TLS diselesaikan lewat CA bundle PHP; jangan matikan verification.
+Key generation hanya saat setup pertama jika key test belum tersedia; jangan mengganti key setiap run atau saat server masih berjalan. Jangan key generation tanpa --env=dusk.local. Jika registry Windows keliru, pilih driver sesuai executable Chrome aktual, misalnya php artisan dusk:chrome-driver 157 hanya untuk Chrome157. DUSK_CHROME_BINARY dapat memilih executable nonstandar. Error TLS diselesaikan lewat CA bundle PHP; jangan matikan verification.
 
 Tidak ada command manual reset schema pada panduan ini. Test profile update/completeness memanggil migrate biasa; class lain reset internal (lihat bagian9). Database baru harus kosong sebelum migration awal; migration role menolak users lama berisi data. Jangan hapus data untuk bypass guard.
 
@@ -372,6 +390,21 @@ phpunit.xml memakai SQLite :memory:. tests/TestCase.php menonaktifkan Vite untuk
 
 artisan dusk standar menukar .env sementara. Untuk aturan .env utama tetap tidak disentuh, gunakan PHPUnit langsung, memuat dotenv lokal ke proses, dan tetap memakai phpunit.dusk.xml serta DuskTestCase existing.
 
+**Runner lokal existing (pilihan workstation Alil):** `C:\Users\Alil Ghizra\Documents\ChatGPT\PPL\output\run-dusk-local.php` dibaca saat review; file di luar repository sehingga tidak tersedia otomatis pada clone. Runner memuat `.env.dusk.local` ke proses, memeriksa mysql/santap_dusk/loopback dan path Chrome/driver, lalu PHPUnit. Ia tidak menukar `.env`; DuskTestCase tetap menjalankan guard. Tidak ada runner baru dibuat oleh dokumentasi ini.
+
+Tiga terminal existing: (1) instance MySQL testing33077 tetap terbuka; (2) server Laravel8011 dengan `--env=dusk.local` tetap terbuka; (3) runner berikut. Command start MySQL bergantung path instalasi/datadir lokal yang sudah diverifikasi; jangan memakai datadir dev/demo atau menebaknya. Sebelum run, verifikasi koneksi ke port33077 memakai database santap_dusk, user terbatas, dan `.env.dusk.local` server/runner sama. Config runner memeriksa nama/host tetapi tidak mengunci port; port33077 tetap harus diverifikasi pengguna.
+
+Contoh **Windows CMD** Terminal3 setelah pemeriksaan tersebut:
+
+~~~bat
+set "SANTAP_RUNNER=C:\Users\Alil Ghizra\Documents\ChatGPT\PPL\output\run-dusk-local.php"
+php "%SANTAP_RUNNER%" -c phpunit.dusk.xml --filter="(AuthenticationSmokeTest|ProfileTest|ProfileUpdateTest|ProfileCompletenessTest)" --testdox
+~~~
+
+`phpunit.dusk.xml` hanya memuat Browser, sehingga nama Feature serupa tidak ikut. `--group=TC-PBI02-04` hanya jika atribut Group ID itu tersedia pada kode aktual. Jangan menebak jumlah case Excel dari jumlah PASS; DataProvider memperluas dataset. Mode Chrome mengikuti runtime existing; dokumentasi ini tidak mengubah headless/visible. Instance dan server dihentikan setelah runner selesai, dengan prosedur shutdown instalasi lokal, tanpa menghapus data.
+
+**Alternatif PowerShell dalam proses** bila runner lokal tidak tersedia: gunakan contoh di bawah; periksa driver/browser dan target server sebelum run. Ini bukan instruksi memasang ulang Dusk atau membuat runner shared baru.
+
 Terminal B, root repository; ini variabel proses, bukan file baru:
 
 ~~~powershell
@@ -381,6 +414,18 @@ if (!is_file('.env.dusk.local')) {
     throw new RuntimeException('Missing .env.dusk.local');
 }
 Dotenv\Dotenv::createMutable(getcwd(), '.env.dusk.local')->load();
+foreach (['APP_ENV'=>'dusk', 'DB_CONNECTION'=>'mysql', 'DB_DATABASE'=>'santap_dusk', 'DB_HOST'=>'127.0.0.1'] as $key=>$expected) {
+    if (($_ENV[$key] ?? '') !== $expected) {
+        throw new RuntimeException('Unsafe Dusk setting: '.$key);
+    }
+}
+if (!empty($_ENV['DB_URL'])) {
+    throw new RuntimeException('DB_URL must be empty.');
+}
+if ($driver = ($_ENV['DUSK_CHROME_DRIVER_BINARY'] ?? '')) {
+    if (!is_file($driver)) { throw new RuntimeException('Missing configured ChromeDriver.'); }
+    Tests\DuskTestCase::useChromedriver($driver);
+}
 require 'vendor/phpunit/phpunit/phpunit';
 '@
 
@@ -418,7 +463,7 @@ php -r $duskRunner -- -c phpunit.dusk.xml
 
 ProfileUpdateTest/ProfileCompletenessTest menggunakan migrate biasa dan fixture cleanup; tetap menulis/menghapus data test. Jangan --parallel pada suite shared ini.
 
-Konvensi test baru saat kelak ditugaskan: PbiNNFeatureNameTest.php; method test_role_action_expected_result; selector dusk stabil; screenshot pbiNN-role-scenario-viewport. Group PHPUnit memakai atribut Group jika kelak ditambahkan; belum konsisten existing, jangan mengandalkan --group sekarang. Tidak ada rename/test baru dibuat oleh panduan ini.
+Konvensi test baru saat kelak ditugaskan: PbiNNFeatureNameTest.php; method test_role_action_expected_result; selector dusk stabil; screenshot pbiNN-role-scenario-viewport. Group PHPUnit memakai atribut Group yang sudah tersedia pada sejumlah test, terutama ID Excel Alil; periksa atribut aktual tiap class sebelum memakai --group karena cakupannya belum seragam seluruh tim. Tidak ada rename/test baru dibuat oleh panduan ini.
 
 ## 10. Bukti, FAIL/BLOCKED, bug dan retest
 
@@ -450,7 +495,7 @@ Git commands di contoh read-only untuk eksekusi nanti, bukan commit/perubahan Gi
 
 Bukti PHPUnit: gunakan php vendor/phpunit/phpunit/phpunit -c phpunit.xml --log-junit <PATH_XML> --testdox pada terminal bersih; lalu output/exit code seperti pola di atas. Coverage/Xdebug tidak diperlukan untuk bukti fungsional.
 
-Screenshot eksplisit tidak ada pada setiap case. Failure screenshots, console/source tersedia sesuai kondisi Dusk. Runner langsung tidak mempurge debug lama seperti artisan dusk; cek timestamp, hanya lampirkan file run ini. Salinan folder dapat mengandung file stale:filter/beri label sebelum menyerahkan. Screenshot pbi03-contact-complete-mobile memakai nama sama pada dua role sehingga tertimpa; gunakan output/JUnit dataset dan capture terpisah bila diperlukan.
+Screenshot eksplisit tidak ada pada setiap case. Failure screenshots, console/source tersedia sesuai kondisi Dusk. Runner langsung tidak mempurge debug lama seperti artisan dusk; cek timestamp, hanya lampirkan file run ini. Salinan folder dapat mengandung file stale:filter/beri label sebelum menyerahkan. Catatan lama tentang screenshot pbi03-contact-complete-mobile tertimpa adalah historis; kode saat review menambahkan suffix role. Tetap periksa nama/timestamp dan kaitkan output/JUnit dataset dengan screenshot yang tepat.
 
 Screenshot bukan bukti PASS sendiri. Sertakan expected/actual, output/XML dan exit code. JUnit XML bukan otomatis Excel. Commit hash saja tidak cukup jika working tree dirty:sertakan daftar perubahan dan snapshot/diff nonrahasia yang disetujui, atau tandai bukti belum reproducible. Jangan commit otomatis demi tree bersih.
 
@@ -507,4 +552,4 @@ Checklist:
 
 Pemeliharaan: readiness diperbarui sebelum eksekusi, bukan mengganti hasil historis. Source of truth perilaku adalah keputusan APPROVED:DEC-016 klaim, DEC-013 approval, DEC-014/015 profil. UI_TESTING_FOUNDATION mendeskripsikan baseline historis, gunakan inventory aktual. Panduan ini tidak mengesahkan schema DEC-012, lifecycle Sprint 2 atau PBI PENDING.
 
-File diperiksa: routes; controller/request/model/migration/view terkait; tests/DuskTestCase.php, seluruh class Browser/Feature; phpunit.xml/phpunit.dusk.xml; composer/package lock;.env.dusk.example dan ignore rules. Test Case Template.xlsx belum tersedia untuk verifikasi struktur.
+Catatan pemeriksaan saat penyusunan awal (bukan klaim audit penuh ulang pada review30 November): routes; controller/request/model/migration/view terkait; tests/DuskTestCase.php, seluruh class Browser/Feature; phpunit.xml/phpunit.dusk.xml; composer/package lock; referensi .env.dusk.example dan ignore rules (template tidak ditemukan pada review30 November). Test Case Template.xlsx belum tersedia untuk verifikasi struktur.

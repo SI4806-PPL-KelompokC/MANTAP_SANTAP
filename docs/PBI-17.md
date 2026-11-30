@@ -2,7 +2,7 @@
 
 Owner: Melita (PBI-16–18 — Donation Claim)  
 Sprint: 1  
-Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010. Kontrak schema klaim mengacu pada DEC-012 yang masih PROPOSED.
+Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010, DEC-016 (klaim berbasis porsi). Kontrak schema klaim mengacu pada DEC-012 yang masih PROPOSED.
 
 ---
 
@@ -22,7 +22,7 @@ Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010. Kontrak schema klaim me
      > *"Anda sudah memiliki klaim aktif untuk makanan donasi ini yang sedang menunggu pengambilan."*
    - Jika klaim sebelumnya telah berstatus `'cancelled'` atau `'completed'`, relawan diizinkan mengklaim kembali porsi donasi selama stok masih tersedia.
 
-2. **Pencegahan Klaim Ganda Antar-Relawan / Concurrency (*Race Condition & Overselling*):**
+2. **Integritas Stok Antar-Relawan — Tujuan Concurrency (*Race Condition & Overselling*):**
    - Menghindari terjadinya *overselling* saat dua atau lebih relawan melakukan klaim secara simultan.
    - Seluruh proses evaluasi stok dan pengurangan kuantitas dieksekusi secara **atomic** dalam `DB::transaction()` menggunakan penguncian pesimistik (`FoodListing::lockForUpdate()`).
    - Jika sisa kuantitas pada baris yang terkunci (`available_quantity`) lebih kecil dari kuantitas yang diminta, transaksi di-rollback dan melempar `ValidationException` yang menginformasikan sisa stok aktual.
@@ -44,12 +44,15 @@ Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010. Kontrak schema klaim me
     - Menambahkan komponen peringatan klaim aktif (`dusk="active-claim-alert"`) dan tombol `dusk="view-existing-claim-btn"`.
     - Menonaktifkan/menyembunyikan form input klaim jika relawan sudah memiliki klaim berstatus `claimed`.
   - `tests/Feature/DonationClaimTest.php`:
-    - Menambahkan 5 skenario automated test untuk verifikasi pencegahan klaim ganda (user yang sama, siklus cancelled/completed, proteksi UI, dan proteksi overselling concurrent).
+    - Menambahkan 5 skenario automated test untuk verifikasi pencegahan klaim ganda (user yang sama, siklus cancelled/completed, proteksi UI, dan proteksi overselling pada request berurutan (bukan pembuktian simultan)).
   - `docs/PBI-17.md`: Berkas dokumentasi fitur dan laporan pengujian.
 
 ---
 
 ## 3. Hasil Pengujian Otomatis
+
+**Catatan historis:** angka dan label Passed di bawah berasal dari laporan implementasi awal, bukan hasil pengujian 30 November 2026. Commit, tanggal run dan artefak asal belum tercantum: **NEEDS CONFIRMATION**. Review dokumentasi ini memakai HEAD `ca93db368ba8f9c2f164e19d04204b52f0447ee5` pada branch `Alil_SPRINT1`; tidak menjalankan test. Status eksekusi snapshot sekarang: **NOT RUN**.
+
 
 - **Feature Tests:**
   `php artisan test --filter=DonationClaimTest`
@@ -73,3 +76,14 @@ Refinement: Approved DEC-001, DEC-005, DEC-008, DEC-010. Kontrak schema klaim me
 
 - **Total Hasil:** 17 passed, 79 assertions (100% Passed).
 
+## Refinement resmi dan batas bukti (review 30 November 2026)
+
+[DEC-016](TEAM_DECISIONS.md#dec-016--klaim-donasi-berbasis-porsi) memperbolehkan beberapa relawan berbeda mengklaim listing yang sama sesuai porsi tersisa. Total alokasi tidak boleh melebihi stok; duplikat aktif user yang sama ditolak. Ini refinement permanen, bukan larangan semua klaim setelah relawan pertama. DEC-012 tetap PROPOSED untuk schema yang lebih luas; DEC-006 tetap PROPOSED dan tidak menjadi gate organisasi.
+
+Implementasi saat ini mengecek duplikat pada status `claimed`. Definisi aktif untuk `picked_up`/`distributed`, re-claim sesudah pembatalan/selesai, dan restock perlu koordinasi lifecycle; perilaku existing tidak otomatis mengesahkan aturan Sprint 2. Status listing `completed` karena stok nol bukan bukti distribusi selesai.
+
+`Tests\Feature\DonationClaimTest::test_two_relawan_cannot_oversell_available_quantity` mengirim request berurutan. `Tests\Browser\DonationClaimTest::test_multiple_relawan_can_claim_partial_portions_until_stock_is_exhausted` juga menjalankan aksi browser berurutan. Keduanya berguna untuk stok terkini dan pembagian porsi, tetapi **bukan bukti simultaneous concurrency**. Transaction/row lock pada kode bukan bukti runtime.
+
+PBI-17 Completion harus membuktikan request overlap melalui proses/koneksi MySQL independen: stok 5 dengan dua user meminta 3+2; stok 5 dengan 4+3; serta dua request user sama sebelum memiliki klaim. Periksa hasil masing-masing, jumlah klaim, stok nonnegatif dan konservasi stok; pemenang request tidak ditentukan. Gunakan koordinasi overlap, bukan sleep arbitrer atau server single-worker yang menserialkan seluruh request. Ini rencana pengujian, belum dijalankan.
+
+Lihat [panduan testing](TESTING_GUIDELINES.md), [rencana Sprint 2](SPRINT2_PLAN.md), dan [koordinasi lifecycle/stok](INTEGRATION_GUIDE.md).
