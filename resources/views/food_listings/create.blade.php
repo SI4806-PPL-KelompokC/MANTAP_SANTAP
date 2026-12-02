@@ -92,13 +92,25 @@
 
                     <div class="mb-4">
                         <label class="form-label fw-semibold d-block">Mekanisme Pemanfaatan <span class="text-danger">*</span></label>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="mechanism" id="mech_donation" value="donation" {{ old('mechanism', 'donation') === 'donation' ? 'checked' : '' }} onchange="toggleMechanismFields()">
-                            <label class="form-check-label" for="mech_donation">Donasi Gratis</label>
-                        </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="mechanism" id="mech_discount" value="special_discount" {{ old('mechanism') === 'special_discount' ? 'checked' : '' }} onchange="toggleMechanismFields()">
-                            <label class="form-check-label" for="mech_discount">Special Discount (Jual Murah)</label>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="card h-100 border p-3 rounded-3 cursor-pointer" for="mech_donation" id="card_mech_donation">
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="radio" name="mechanism" id="mech_donation" value="donation" {{ old('mechanism', 'donation') === 'donation' ? 'checked' : '' }} onchange="toggleMechanismFields()">
+                                        <span class="form-check-label fw-semibold d-block">Donasi Gratis</span>
+                                        <small class="text-secondary d-block mt-1">Makanan disalurkan gratis kepada masyarakat melalui relawan.</small>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="card h-100 border p-3 rounded-3 cursor-pointer" for="mech_discount" id="card_mech_discount">
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="radio" name="mechanism" id="mech_discount" value="special_discount" {{ old('mechanism') === 'special_discount' ? 'checked' : '' }} onchange="toggleMechanismFields()">
+                                        <span class="form-check-label fw-semibold d-block">Special Discount (Jual Murah)</span>
+                                        <small class="text-secondary d-block mt-1">Makanan ditawarkan dengan harga khusus kepada customer.</small>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
                         @error('mechanism')
                             <div class="text-danger small mt-1">{{ $message }}</div>
@@ -127,8 +139,11 @@
 
                     <div class="mb-4">
                         <label for="photo" class="form-label fw-semibold">Foto Makanan</label>
-                        <input type="file" class="form-control @error('photo') is-invalid @enderror" id="photo" name="photo" accept="image/jpeg,image/png,image/jpg,image/webp">
+                        <input type="file" class="form-control @error('photo') is-invalid @enderror" id="photo" name="photo" accept="image/jpeg,image/png,image/jpg,image/webp" onchange="previewPhoto(event)">
                         <div class="form-text">Format: JPG, PNG, WEBP. Maksimal 2MB.</div>
+                        <div id="photo_preview_wrapper" class="mt-2 d-none">
+                            <img id="photo_preview" src="#" alt="Preview Foto Makanan" class="img-thumbnail rounded-3" style="max-height: 180px; object-fit: cover;">
+                        </div>
                         @error('photo')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -148,11 +163,40 @@
 function toggleMechanismFields() {
     const isDiscount = document.getElementById('mech_discount').checked;
     const discountSection = document.getElementById('special_discount_section');
-    if (isDiscount) {
-        discountSection.style.display = 'block';
-    } else {
-        discountSection.style.display = 'none';
-    }
+    const priceInput = document.getElementById('price');
+    const discountInput = document.getElementById('discount_percentage');
+    const cardDonation = document.getElementById('card_mech_donation');
+    const cardDiscount = document.getElementById('card_mech_discount');
+
+    discountSection.style.display = isDiscount ? 'block' : 'none';
+    priceInput.disabled = !isDiscount;
+    priceInput.required = isDiscount;
+    discountInput.disabled = !isDiscount;
+
+    cardDonation.classList.toggle('border-primary', !isDiscount);
+    cardDonation.classList.toggle('bg-light', !isDiscount);
+    cardDiscount.classList.toggle('border-primary', isDiscount);
+    cardDiscount.classList.toggle('bg-light', isDiscount);
 }
+
+function previewPhoto(event) {
+    const file = event.target.files[0];
+    const wrapper = document.getElementById('photo_preview_wrapper');
+    const preview = document.getElementById('photo_preview');
+
+    if (!file) {
+        wrapper.classList.add('d-none');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        preview.src = e.target.result;
+        wrapper.classList.remove('d-none');
+    };
+    reader.readAsDataURL(file);
+}
+
+document.addEventListener('DOMContentLoaded', toggleMechanismFields);
 </script>
 @endsection
