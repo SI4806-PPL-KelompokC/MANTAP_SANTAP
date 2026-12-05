@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\FoodListing;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -133,7 +134,9 @@ class Pbi08ApproveSubmissionTest extends TestCase
     // F08-N02
     public function test_approving_rejected_listing_is_rejected(): void
     {
-        $listing = FoodListing::factory()->create(['approval_status' => 'rejected']);
+        $listing = FoodListing::factory()->create([
+            'approval_status' => 'rejected',
+        ]);
 
         $this->actingAs($this->admin())
             ->post(route('admin.food-submissions.approve', $listing))
@@ -144,21 +147,142 @@ class Pbi08ApproveSubmissionTest extends TestCase
         $this->assertSame('pending', $fresh->status);
     }
 
-    // F08-N03 (eksplorasi, belum ada expected resmi)
-    public function test_exploratory_approve_on_cancelled_pending_listing(): void
+    // F08-N03
+    public function test_admin_cannot_approve_cancelled_listing(): void
     {
-        $listing = FoodListing::factory()->create(['status' => 'cancelled']);
-        $admin = $this->admin();
+        $listing = FoodListing::factory()->create([
+            'status' => 'cancelled',
+        ]);
 
-        $this->actingAs($admin)
-            ->get(route('admin.food-submissions.index'))
-            ->assertViewHas('foodListings', fn ($c) => $c->contains('id', $listing->id));
+        $this->actingAs($this->admin())
+            ->post(route('admin.food-submissions.approve', $listing))
+            ->assertRedirect(route('admin.food-submissions.index'))
+            ->assertSessionHas('error');
 
-        $this->actingAs($admin)
-            ->post(route('admin.food-submissions.approve', $listing));
+        $fresh = $listing->fresh();
 
-        dump($listing->fresh()->only(['approval_status', 'status']));
+        $this->assertSame('pending', $fresh->approval_status);
+        $this->assertSame('cancelled', $fresh->status);
+    }
 
-        $this->assertTrue(true); // eksplorasi: tanpa expected resmi, jangan dihitung PASS
+    // F08-N04
+    public function test_admin_cannot_approve_listing_with_zero_stock(): void
+    {
+        $listing = FoodListing::factory()->create([
+            'available_quantity' => 0,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.food-submissions.approve', $listing))
+            ->assertRedirect(route('admin.food-submissions.index'))
+            ->assertSessionHas('error');
+
+        $fresh = $listing->fresh();
+
+        $this->assertSame('pending', $fresh->approval_status);
+        $this->assertSame('pending', $fresh->status);
+        $this->assertSame(0, (int) $fresh->available_quantity);
+    }
+
+    // F08-N05
+    public function test_admin_cannot_approve_expired_donation_listing(): void
+    {
+        Carbon::setTestNow('2026-12-05 12:00:00');
+
+        try {
+            $listing = FoodListing::factory()->create([
+                'expiry_date' => '2026-12-04',
+            ]);
+
+            $this->actingAs($this->admin())
+                ->post(route('admin.food-submissions.approve', $listing))
+                ->assertRedirect(route('admin.food-submissions.index'))
+                ->assertSessionHas('error');
+
+            $fresh = $listing->fresh();
+
+            $this->assertSame('pending', $fresh->approval_status);
+            $this->assertSame('pending', $fresh->status);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    // F08-P06
+    public function test_admin_can_approve_donation_listing_expiring_today(): void
+    {
+        Carbon::setTestNow('2026-12-05 12:00:00');
+
+        try {
+            $listing = FoodListing::factory()->create([
+                'expiry_date' => '2026-12-05',
+            ]);
+
+            $this->actingAs($this->admin())
+                ->post(route('admin.food-submissions.approve', $listing))
+                ->assertRedirect(route('admin.food-submissions.index'))
+                ->assertSessionHas('success');
+
+            $fresh = $listing->fresh();
+
+            $this->assertSame('approved', $fresh->approval_status);
+            $this->assertSame('active', $fresh->status);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    // F08-N06
+    public function test_admin_cannot_approve_special_discount_after_pickup_time_end(): void
+    {
+        Carbon::setTestNow('2026-12-05 12:00:00');
+
+        try {
+            $listing = FoodListing::factory()
+                ->specialDiscount()
+                ->create([
+                    'expiry_date' => '2026-12-05',
+                    'pickup_time_end' => '11:59:00',
+                ]);
+
+            $this->actingAs($this->admin())
+                ->post(route('admin.food-submissions.approve', $listing))
+                ->assertRedirect(route('admin.food-submissions.index'))
+                ->assertSessionHas('error');
+
+            $fresh = $listing->fresh();
+
+            $this->assertSame('pending', $fresh->approval_status);
+            $this->assertSame('pending', $fresh->status);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    // F08-P07
+    public function test_admin_can_approve_special_discount_before_pickup_time_end(): void
+    {
+        Carbon::setTestNow('2026-12-05 12:00:00');
+
+        try {
+            $listing = FoodListing::factory()
+                ->specialDiscount()
+                ->create([
+                    'expiry_date' => '2026-12-05',
+                    'pickup_time_end' => '14:00:00',
+                ]);
+
+            $this->actingAs($this->admin())
+                ->post(route('admin.food-submissions.approve', $listing))
+                ->assertRedirect(route('admin.food-submissions.index'))
+                ->assertSessionHas('success');
+
+            $fresh = $listing->fresh();
+
+            $this->assertSame('approved', $fresh->approval_status);
+            $this->assertSame('active', $fresh->status);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

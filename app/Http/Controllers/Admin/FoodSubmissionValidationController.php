@@ -33,6 +33,31 @@ class FoodSubmissionValidationController extends Controller
                 return false;
             }
 
+            if (
+                $listing->status === 'cancelled'
+                || $listing->available_quantity <= 0
+            ) {
+                return false;
+            }
+
+            $today = now()->toDateString();
+            $currentTime = now()->format('H:i:s');
+            $expiryDate = $listing->expiry_date->toDateString();
+
+            // Tolak jika tanggal kedaluwarsa sudah lewat.
+            if ($expiryDate < $today) {
+                return false;
+            }
+
+            // Special discount harus memperhatikan batas akhir pickup.
+            if (
+                $listing->mechanism === 'special_discount'
+                && $expiryDate === $today
+                && $listing->pickup_time_end < $currentTime
+            ) {
+                return false;
+            }
+
             $listing->update([
                 'approval_status' => 'approved',
                 'status' => 'active',
@@ -52,8 +77,10 @@ class FoodSubmissionValidationController extends Controller
             ->with('success', 'Pengajuan makanan berhasil disetujui.');
     }
 
-    public function reject(Request $request, FoodListing $foodListing): RedirectResponse
-    {
+    public function reject(
+        Request $request,
+        FoodListing $foodListing
+    ): RedirectResponse {
         $validated = $request->validate([
             'revision_notes' => ['required', 'string', 'max:2000'],
         ]);
