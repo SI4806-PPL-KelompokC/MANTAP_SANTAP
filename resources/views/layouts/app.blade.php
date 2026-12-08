@@ -88,6 +88,16 @@
                                 Status Donasi
                             </a>
 
+                            {{-- PBI-22 Michael --}}
+                            <a class="nav-link"
+                               href="{{ route('vendor.payment-methods.index') }}"
+                               dusk="payment-methods-link"
+                               @if(request()->routeIs('vendor.payment-methods.*'))
+                                   aria-current="page"
+                               @endif>
+                                Metode Pembayaran
+                            </a>
+
                             <a class="nav-link"
                                href="{{ route('food-listings.create') }}"
                                dusk="add-food-link"
