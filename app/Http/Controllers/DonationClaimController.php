@@ -145,5 +145,45 @@ class DonationClaimController extends Controller
 
         return view('donation_claims.show', compact('donationClaim'));
     }
+
+    /**
+     * Mengonfirmasi pengambilan makanan donasi oleh relawan pemilik klaim (PBI-28).
+     * Transisi sah: claimed -> picked_up, tanpa mengubah stok food_listings (DEC-022).
+     */
+    public function confirmPickup(Request $request, DonationClaim $donationClaim): RedirectResponse
+    {
+        abort_unless($donationClaim->user_id === $request->user()->id, 403);
+
+        $result = DB::transaction(function () use ($donationClaim, $request) {
+            $lockedClaim = DonationClaim::whereKey($donationClaim->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($lockedClaim->user_id === $request->user()->id, 403);
+
+            if ($lockedClaim->status !== 'claimed') {
+                $message = match ($lockedClaim->status) {
+                    'cancelled' => 'Klaim donasi yang telah dibatalkan tidak dapat dikonfirmasi pengambilannya.',
+                    'picked_up', 'distributed', 'completed' => 'Pengambilan donasi ini sudah pernah dikonfirmasi sebelumnya.',
+                    default => 'Status klaim donasi tidak valid untuk konfirmasi pengambilan.',
+                };
+
+                return ['updated' => false, 'message' => $message];
+            }
+
+            $lockedClaim->status = 'picked_up';
+            $lockedClaim->picked_up_at = now();
+            $lockedClaim->save();
+
+            return [
+                'updated' => true,
+                'message' => 'Pengambilan makanan donasi berhasil dikonfirmasi.',
+            ];
+        });
+
+        return redirect()
+            ->route('donation-claims.show', $donationClaim)
+            ->with($result['updated'] ? 'success' : 'error', $result['message']);
+    }
 }
 
