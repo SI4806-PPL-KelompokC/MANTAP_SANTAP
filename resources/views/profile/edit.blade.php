@@ -51,10 +51,12 @@
                                 <div id="address-error" class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
+
                         @if ($user->role === 'vendor')
                             @php
                                 $vendorName = old('vendor_name', $user->vendorProfile?->vendor_name);
                                 $vendorAddress = old('vendor_address', $user->vendorProfile?->vendor_address);
+                                $offersDelivery = old('offers_delivery', $user->vendorProfile?->offers_delivery ?? false);
                             @endphp
                             <h2 class="h5">Informasi usaha</h2>
                             <p class="text-body-secondary">Nama dan alamat usaha diperlukan untuk profil Vendor yang lengkap.</p>
@@ -75,7 +77,24 @@
                                     <div id="vendor-address-error" class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
+
+                            <div class="form-check mb-4">
+                                <input type="hidden" name="offers_delivery" value="0">
+                                <input class="form-check-input" type="checkbox" id="offers_delivery"
+                                    name="offers_delivery" value="1"
+                                    @checked((bool) $offersDelivery)>
+                                <label class="form-check-label" for="offers_delivery">
+                                    Menyediakan layanan delivery
+                                </label>
+                                <div class="form-text">
+                                    Aktifkan jika usaha Anda menyediakan layanan delivery. Pelanggan nantinya dapat memilih delivery saat checkout.
+                                </div>
+                                @error('offers_delivery')
+                                    <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
                         @endif
+
                         <div class="d-flex flex-wrap gap-2">
                             <button class="btn btn-primary" type="submit" dusk="profile-save">Simpan perubahan</button>
                             <a class="btn btn-secondary" href="{{ route('profile.show') }}">Batal</a>
