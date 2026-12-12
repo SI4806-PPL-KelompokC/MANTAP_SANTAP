@@ -26,18 +26,24 @@ class ProfileController extends Controller
     public function update(UpdateProfileRequest $request): RedirectResponse
     {
         $changes = $request->safe()->only(['name', 'phone_number', 'address']);
-        $vendorChanges = $request->safe()->only(['vendor_name', 'vendor_address']);
+        $vendorChanges = $request->safe()->only([
+            'vendor_name',
+            'vendor_address',
+            'offers_delivery',
+        ]);
 
         try {
             DB::transaction(function () use ($request, $changes, $vendorChanges): void {
                 // Serialize updates for this account, including first creation of its business profile.
                 $user = User::query()->lockForUpdate()->findOrFail($request->user()->getKey());
+
                 if (! $user->forceFill($changes)->save()) {
                     throw new RuntimeException('User profile could not be saved.');
                 }
 
                 if ($user->role === 'vendor' && $vendorChanges !== []) {
                     $profile = $user->vendorProfile()->firstOrNew();
+
                     if (! $profile->fill($vendorChanges)->save()) {
                         throw new RuntimeException('Vendor profile could not be saved.');
                     }

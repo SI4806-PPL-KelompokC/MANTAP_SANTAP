@@ -85,7 +85,7 @@ class FinalSprintUxTest extends DuskTestCase
                 ->assertMissing('#pickup_method option[value="delivery"]')
                 ->assertMissing('#card-pickup-delivery')->assertSeeIn('@delivery-unavailable', 'Delivery belum tersedia');
             $browser->script("const select = document.getElementById('pickup_method'); select.add(new Option('Delivery', 'delivery')); select.value = 'delivery';");
-            $browser->scrollIntoView('@submit-order-button')->waitUntilEnabled('@submit-order-button')->click('@submit-order-button')->waitForText('Saat ini hanya pengambilan langsung (pickup) yang tersedia.');
+            $browser->scrollIntoView('@submit-order-button')->waitUntilEnabled('@submit-order-button')->click('@submit-order-button')->waitForText('Vendor ini tidak menyediakan layanan delivery. Silakan pilih pickup.');
             $this->assertDatabaseCount('orders', 0);
             $this->assertSame(5, $listing->fresh()->available_quantity);
             $browser->select('pickup_method', 'pickup')->clear('@quantity-input')->type('@quantity-input', '2')
@@ -98,3 +98,4 @@ class FinalSprintUxTest extends DuskTestCase
         $this->assertSame(3, $listing->fresh()->available_quantity);
     }
 }
+
