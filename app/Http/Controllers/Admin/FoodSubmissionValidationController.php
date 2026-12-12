@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FoodListing;
+use App\Models\FoodListingDecisionHistory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,6 +64,15 @@ class FoodSubmissionValidationController extends Controller
                 'status' => 'active',
             ]);
 
+            FoodListingDecisionHistory::create([
+                'food_listing_id' => $listing->id,
+                'actor_id' => auth()->id(),
+                'action' => FoodListingDecisionHistory::ACTION_APPROVED,
+                'approval_status_from' => 'pending',
+                'approval_status_to' => 'approved',
+                'notes' => null,
+            ]);
+
             return true;
         });
 
@@ -98,6 +108,15 @@ class FoodSubmissionValidationController extends Controller
             $listing->update([
                 'approval_status' => 'rejected',
                 'revision_notes' => $validated['revision_notes'],
+            ]);
+
+            FoodListingDecisionHistory::create([
+                'food_listing_id' => $listing->id,
+                'actor_id' => auth()->id(),
+                'action' => FoodListingDecisionHistory::ACTION_REJECTED,
+                'approval_status_from' => 'pending',
+                'approval_status_to' => 'rejected',
+                'notes' => $validated['revision_notes'],
             ]);
 
             return true;

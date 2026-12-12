@@ -18,6 +18,23 @@ class Order extends Model
 
     public const PICKUP_METHODS = ['pickup', 'delivery'];
 
+    public const ORDER_STATUS_LABELS = [
+        'pending' => 'Menunggu Konfirmasi',
+        'confirmed' => 'Dikonfirmasi',
+        'completed' => 'Selesai',
+        'cancelled' => 'Dibatalkan',
+    ];
+
+    public const PAYMENT_STATUS_LABELS = [
+        'unpaid' => 'Belum Dibayar',
+        'paid' => 'Sudah Dibayar',
+    ];
+
+    public const PICKUP_METHOD_LABELS = [
+        'pickup' => 'Ambil Langsung di Lokasi (Self-Pickup)',
+        'delivery' => 'Pengantaran oleh Vendor',
+    ];
+
     protected $fillable = [
         'order_code',
         'user_id',
@@ -70,6 +87,22 @@ class Order extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
+    }
+
+    public function canBeConfirmed(): bool
+    {
+        return $this->order_status === 'pending';
+    }
+
+    public function canBeCompleted(): bool
+    {
+        return $this->order_status === 'confirmed' && $this->payment_status === 'paid';
+    }
+
+    public function canBeCancelledBeforePayment(): bool
+    {
+        return in_array($this->order_status, ['pending', 'confirmed'], true)
+            && $this->payment_status === 'unpaid';
     }
 }
 

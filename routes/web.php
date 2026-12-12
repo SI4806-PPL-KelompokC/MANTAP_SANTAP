@@ -7,6 +7,8 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
 use App\Http\Controllers\VendorDonationController;
+use App\Http\Controllers\VendorFoodRevisionController;
+use App\Http\Controllers\VendorOrderController;
 use Illuminate\Support\Facades\Route;
 
 // Homepage
@@ -52,6 +54,15 @@ Route::middleware(['auth', 'role:vendor'])
         Route::patch('/{foodListing}/cancel', [FoodListingController::class, 'cancel'])
             ->whereNumber('foodListing')
             ->name('cancel');
+
+        // PBI-13 Replacement — Revisi & Ajukan Ulang listing ditolak (Farhan)
+        Route::get('/{foodListing}/revise', [VendorFoodRevisionController::class, 'revise'])
+            ->whereNumber('foodListing')
+            ->name('revise');
+
+        Route::put('/{foodListing}/resubmit', [VendorFoodRevisionController::class, 'resubmit'])
+            ->whereNumber('foodListing')
+            ->name('resubmit');
     });
 
 // PBI-10 & PBI-11 — Special Discount (Queen)
@@ -102,6 +113,31 @@ Route::middleware(['auth', 'role:vendor'])
     ->group(function () {
         Route::get('/', [VendorDonationController::class, 'index'])
             ->name('index');
+    });
+
+// PBI-31–33 — Order Management (Farhan)
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor/orders')
+    ->name('vendor.orders.')
+    ->group(function () {
+        Route::get('/', [VendorOrderController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{order}', [VendorOrderController::class, 'show'])
+            ->whereNumber('order')
+            ->name('show');
+
+        Route::patch('/{order}/confirm', [VendorOrderController::class, 'confirm'])
+            ->whereNumber('order')
+            ->name('confirm');
+
+        Route::patch('/{order}/complete', [VendorOrderController::class, 'complete'])
+            ->whereNumber('order')
+            ->name('complete');
+
+        Route::patch('/{order}/cancel', [VendorOrderController::class, 'cancel'])
+            ->whereNumber('order')
+            ->name('cancel');
     });   
 
 // PBI-16 — Donation Claim (Melita)

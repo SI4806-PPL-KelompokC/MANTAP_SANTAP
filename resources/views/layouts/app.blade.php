@@ -88,6 +88,16 @@
                                 Status Donasi
                             </a>
 
+                            {{-- PBI-31–33 Farhan --}}
+                            <a class="nav-link"
+                               href="{{ route('vendor.orders.index') }}"
+                               dusk="vendor-orders-link"
+                               @if(request()->routeIs('vendor.orders.*'))
+                                   aria-current="page"
+                               @endif>
+                                Pesanan Masuk
+                            </a>
+
                             <a class="nav-link"
                                href="{{ route('food-listings.create') }}"
                                dusk="add-food-link"

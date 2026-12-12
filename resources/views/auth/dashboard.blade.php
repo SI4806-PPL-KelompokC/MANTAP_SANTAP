@@ -15,6 +15,7 @@
                     <a class="btn btn-secondary" href="{{ route('food-listings.index') }}">Makanan Saya</a>
                     <a class="btn btn-primary" href="{{ route('food-listings.create') }}">Tambah Makanan</a>
                     <a class="btn btn-secondary" href="{{ route('vendor.donations.index') }}">Status Donasi</a>
+                    <a class="btn btn-secondary" href="{{ route('vendor.orders.index') }}" dusk="vendor-orders-dashboard-link">Pesanan Masuk</a>
                 @endif
             </div>
         </div>
