@@ -6,6 +6,7 @@ use App\Http\Controllers\FoodListingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
+use App\Http\Controllers\Vendor\PaymentMethodController;
 use App\Http\Controllers\VendorDonationController;
 use App\Http\Controllers\VendorFoodRevisionController;
 use App\Http\Controllers\VendorOrderController;
@@ -140,6 +141,22 @@ Route::middleware(['auth', 'role:vendor'])
             ->name('cancel');
     });   
 
+// PBI-22 — Kelola Metode Pembayaran Vendor (Michael)
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor/payment-methods')
+    ->name('vendor.payment-methods.')
+    ->group(function () {
+        Route::get('/', [PaymentMethodController::class, 'index'])->name('index');
+        Route::get('/create', [PaymentMethodController::class, 'create'])->name('create');
+        Route::post('/', [PaymentMethodController::class, 'store'])->name('store');
+        Route::get('/{paymentMethod}/edit', [PaymentMethodController::class, 'edit'])
+            ->whereNumber('paymentMethod')->name('edit');
+        Route::put('/{paymentMethod}', [PaymentMethodController::class, 'update'])
+            ->whereNumber('paymentMethod')->name('update');
+        Route::patch('/{paymentMethod}/toggle', [PaymentMethodController::class, 'toggle'])
+            ->whereNumber('paymentMethod')->name('toggle');
+    });
+
 // PBI-16 — Donation Claim (Melita)
 Route::middleware(['auth', 'role:relawan'])
     ->group(function () {
@@ -156,7 +173,13 @@ Route::middleware(['auth', 'role:relawan'])
             ->name('donation-claims.index');
 
         Route::get('/donation-claims/{donationClaim}', [DonationClaimController::class, 'show'])
+            ->whereNumber('donationClaim')
             ->name('donation-claims.show');
+
+        // PBI-28 — Konfirmasi Pengambilan Donasi (Queen)
+        Route::patch('/donation-claims/{donationClaim}/confirm-pickup', [DonationClaimController::class, 'confirmPickup'])
+            ->whereNumber('donationClaim')
+            ->name('donation-claims.confirm-pickup');
     });
 
 // PBI-07–09 — Admin Food Validation (Gladys)

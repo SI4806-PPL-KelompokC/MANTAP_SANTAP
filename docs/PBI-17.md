@@ -84,6 +84,18 @@ Implementasi saat ini mengecek duplikat pada status `claimed`. Definisi aktif un
 
 `Tests\Feature\DonationClaimTest::test_two_relawan_cannot_oversell_available_quantity` mengirim request berurutan. `Tests\Browser\DonationClaimTest::test_multiple_relawan_can_claim_partial_portions_until_stock_is_exhausted` juga menjalankan aksi browser berurutan. Keduanya berguna untuk stok terkini dan pembagian porsi, tetapi **bukan bukti simultaneous concurrency**. Transaction/row lock pada kode bukan bukti runtime.
 
-PBI-17 Completion harus membuktikan request overlap melalui proses/koneksi MySQL independen: stok 5 dengan dua user meminta 3+2; stok 5 dengan 4+3; serta dua request user sama sebelum memiliki klaim. Periksa hasil masing-masing, jumlah klaim, stok nonnegatif dan konservasi stok; pemenang request tidak ditentukan. Gunakan koordinasi overlap, bukan sleep arbitrer atau server single-worker yang menserialkan seluruh request. Ini rencana pengujian, belum dijalankan.
+PBI-17 Completion harus membuktikan request overlap melalui proses/koneksi MySQL independen: stok 5 dengan dua user meminta 3+2; stok 5 dengan 4+3; serta dua request user sama sebelum memiliki klaim. Periksa hasil masing-masing, jumlah klaim, stok nonnegatif dan konservasi stok; pemenang request tidak ditentukan. Gunakan koordinasi overlap, bukan sleep arbitrer atau server single-worker yang menserialkan seluruh request.
+
+### Hasil Step 1 — MySQL simultaneous concurrency harness
+
+Pada 9 Desember 2026, harness `tests/Support/run_donation_claim_concurrency.php` dijalankan terhadap database terisolasi `santap_dusk` setelah migration diterapkan. Perintah run: `DB_CONNECTION=mysql DB_DATABASE=santap_dusk php tests/Support/run_donation_claim_concurrency.php`. Harness membuat dua proses PHP independen per skenario, menahan keduanya pada file barrier, lalu melepaskannya bersamaan untuk memanggil `DonationClaimController::store()` dengan koneksi MySQL masing-masing. Hasil juga mencatat interval waktu worker dan menyimpan `summary.json` serta output worker di `storage/framework/testing/donation-concurrency/<run-id>/`.
+
+Run `20261209_084917_6ae065`:
+
+- `split_capacity` — PASS: A=3 dan B=2 sama-sama berhasil; 2 klaim; alokasi 5; stok akhir 0; status listing `completed`; interval worker overlap.
+- `oversell_attempt` — PASS: A=4 berhasil dan B=3 ditolak berdasarkan stok aktual 1; 1 klaim; alokasi 4; stok akhir 1; konservasi stok terpenuhi; interval worker overlap.
+- `same_user_duplicate` — PASS: satu dari dua proses user yang sama berhasil; proses lain ditolak dengan pesan klaim aktif; 1 klaim; stok akhir 3; interval worker overlap.
+
+Kesimpulan Step 1: tiga skenario wajib PBI-17 Completion terbukti pada runtime MySQL dengan proses/koneksi independen. Bukti ini tidak menetapkan definisi klaim aktif untuk status `picked_up`/`distributed`; gap lifecycle tersebut tetap memerlukan keputusan tim.
 
 Lihat [panduan testing](TESTING_GUIDELINES.md), [rencana Sprint 2](SPRINT2_PLAN.md), dan [koordinasi lifecycle/stok](INTEGRATION_GUIDE.md).

@@ -19,14 +19,7 @@
                 </div>
                 <div>
                     @php
-                        $statusMap = [
-                            'claimed' => ['class' => 'bg-info-subtle text-info-emphasis border-info-subtle', 'label' => 'Menunggu Pengambilan'],
-                            'picked_up' => ['class' => 'bg-warning-subtle text-warning-emphasis border-warning-subtle', 'label' => 'Sudah Diambil'],
-                            'distributed' => ['class' => 'bg-primary-subtle text-primary-emphasis border-primary-subtle', 'label' => 'Didistribusikan'],
-                            'completed' => ['class' => 'bg-success-subtle text-success-emphasis border-success-subtle', 'label' => 'Selesai'],
-                            'cancelled' => ['class' => 'bg-danger-subtle text-danger-emphasis border-danger-subtle', 'label' => 'Dibatalkan'],
-                        ];
-                        $statusInfo = $statusMap[$donationClaim->status] ?? ['class' => 'bg-secondary-subtle text-secondary-emphasis', 'label' => ucfirst($donationClaim->status)];
+                        $statusInfo = \App\Models\DonationClaim::statusMeta($donationClaim->status);
                     @endphp
                     <span class="badge border px-3 py-2 fs-6 {{ $statusInfo['class'] }}" dusk="claim-detail-status">
                         {{ $statusInfo['label'] }}
@@ -147,6 +140,43 @@
                                     </div>
                                 </div>
                             </div>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Status & Konfirmasi Pengambilan Donasi (PBI-28) --}}
+                <div class="card border rounded-3 p-4 mb-4" dusk="pickup-confirmation-section">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1">Status Pengambilan Donasi</h2>
+                            @if($donationClaim->status === 'claimed')
+                                <p class="text-secondary small mb-0">
+                                    Klik tombol konfirmasi setelah Anda mengambil makanan donasi dari lokasi vendor.
+                                </p>
+                            @elseif($donationClaim->picked_up_at)
+                                <p class="text-secondary small mb-0">
+                                    Pengambilan telah tercatat pada
+                                    <strong class="text-dark" dusk="picked-up-timestamp">{{ \Carbon\Carbon::parse($donationClaim->picked_up_at)->translatedFormat('d F Y, H:i') }} WIB</strong>.
+                                </p>
+                            @else
+                                <p class="text-secondary small mb-0">
+                                    Status klaim saat ini: <strong>{{ $statusInfo['label'] }}</strong>.
+                                </p>
+                            @endif
+                        </div>
+
+                        @if($donationClaim->status === 'claimed')
+                            <form method="POST" action="{{ route('donation-claims.confirm-pickup', $donationClaim) }}" class="flex-shrink-0">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-primary px-4" dusk="confirm-pickup-btn">
+                                    Konfirmasi Pengambilan Makanan
+                                </button>
+                            </form>
+                        @elseif(in_array($donationClaim->status, ['picked_up', 'distributed', 'completed'], true))
+                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-3 py-2 align-self-start align-self-md-center" dusk="pickup-confirmed-badge">
+                                Pengambilan Tercatat
+                            </span>
                         @endif
                     </div>
                 </div>

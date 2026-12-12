@@ -14,7 +14,7 @@ use Illuminate\View\View;
 class OrderController extends Controller
 {
     /**
-     * Tampilkan katalog penawaran Special Discount yang tersedia untuk dipesan customer (PG-03).
+     * Tampilkan katalog penawaran Special Discount yang tersedia.
      */
     public function catalog(): View
     {
@@ -41,11 +41,15 @@ class OrderController extends Controller
             ->groupBy('category')
             ->pluck('total', 'category');
 
-        return view('orders.catalog', compact('listings', 'categories', 'selectedCategory'));
+        return view('orders.catalog', compact(
+            'listings',
+            'categories',
+            'selectedCategory'
+        ));
     }
 
     /**
-     * Tampilkan form pemesanan Special Discount (PBI #19).
+     * Tampilkan form pemesanan Special Discount.
      */
     public function create(FoodListing $foodListing): View
     {
@@ -57,18 +61,24 @@ class OrderController extends Controller
             'Penawaran Special Discount tidak tersedia.'
         );
 
-        $foodListing->load('user');
+        // Memuat profil vendor untuk mengecek ketersediaan delivery.
+        $foodListing->load('user.vendorProfile');
 
         return view('orders.create', compact('foodListing'));
     }
 
     /**
-     * Periksa ketersediaan stok secara atomic dan simpan pesanan baru (PBI #19 & PBI #20).
+     * Simpan pesanan dengan validasi metode penerimaan dan stok.
      */
-    public function store(StoreOrderRequest $request, ?FoodListing $foodListing = null): RedirectResponse
-    {
+    public function store(
+        StoreOrderRequest $request,
+        ?FoodListing $foodListing = null
+    ): RedirectResponse {
         $validated = $request->validated();
-        $listingId = $foodListing?->id ?? $validated['food_listing_id'] ?? null;
+
+        $listingId = $foodListing?->id
+            ?? $validated['food_listing_id']
+            ?? null;
 
         if (! $listingId) {
             throw ValidationException::withMessages([
@@ -77,11 +87,21 @@ class OrderController extends Controller
         }
 
         $quantity = (int) $validated['quantity'];
+        $pickupMethod = $validated['pickup_method'] ?? 'pickup';
 
-        $order = DB::transaction(function () use ($request, $listingId, $quantity, $validated) {
+        $order = DB::transaction(function () use (
+            $request,
+            $listingId,
+            $quantity,
+            $validated,
+            $pickupMethod
+        ) {
             /** @var FoodListing|null $lockedListing */
-            $lockedListing = FoodListing::whereKey($listingId)->lockForUpdate()->first();
+            $lockedListing = FoodListing::whereKey($listingId)
+                ->lockForUpdate()
+                ->first();
 
+            // Pastikan makanan masih tersedia.
             if (
                 ! $lockedListing
                 || $lockedListing->mechanism !== 'special_discount'
@@ -93,6 +113,22 @@ class OrderController extends Controller
                 ]);
             }
 
+            // Pastikan vendor menyediakan layanan delivery.
+            if ($pickupMethod === 'delivery') {
+                $lockedListing->load('user.vendorProfile');
+
+                $offersDelivery = (bool) (
+                    $lockedListing->user?->vendorProfile?->offers_delivery ?? false
+                );
+
+                if (! $offersDelivery) {
+                    throw ValidationException::withMessages([
+                        'pickup_method' => 'Vendor ini tidak menyediakan layanan delivery. Silakan pilih pickup.',
+                    ]);
+                }
+            }
+
+            // Periksa stok sebelum mengurangi jumlah yang tersedia.
             if ($lockedListing->available_quantity < $quantity) {
                 throw ValidationException::withMessages([
                     'quantity' => "Stok makanan tidak mencukupi. Sisa stok tersedia: {$lockedListing->available_quantity} porsi.",
@@ -102,9 +138,11 @@ class OrderController extends Controller
             $unitPrice = (float) $lockedListing->price;
             $subtotal = round($unitPrice * $quantity, 2);
 
+            // Kurangi stok makanan.
             $lockedListing->available_quantity -= $quantity;
             $lockedListing->save();
 
+            // Simpan pesanan beserta metode penerimaan.
             $newOrder = Order::create([
                 'order_code' => Order::generateOrderCode(),
                 'user_id' => $request->user()->id,
@@ -112,10 +150,11 @@ class OrderController extends Controller
                 'total_price' => $subtotal,
                 'order_status' => 'pending',
                 'payment_status' => 'unpaid',
-                'pickup_method' => $validated['pickup_method'] ?? 'pickup',
+                'pickup_method' => $pickupMethod,
                 'notes' => $validated['notes'] ?? null,
             ]);
 
+            // Simpan detail pesanan.
             OrderItem::create([
                 'order_id' => $newOrder->id,
                 'food_listing_id' => $lockedListing->id,
@@ -133,7 +172,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Tampilkan detail dan status awal pesanan untuk customer pemilik pesanan (PBI #21).
+     * Tampilkan detail pesanan untuk customer pemilik pesanan.
      */
     public function show(Order $order): View
     {
@@ -144,4 +183,3 @@ class OrderController extends Controller
         return view('orders.show', compact('order'));
     }
 }
-
