@@ -69,11 +69,19 @@
                                 @foreach ($order->items as $item)
                                     <tr>
                                         <td>
-                                            <div class="fw-semibold" dusk="item-name">{{ $item->foodListing->name ?? 'Makanan Special Discount' }}</div>
-                                            @if ($item->foodListing)
+                                            @php
+                                                $foodName = $item->food_name_snapshot ?: ($item->foodListing->name ?? 'Makanan Special Discount');
+                                                $pickupLocation = $item->pickup_location_snapshot ?: $item->foodListing?->pickup_location;
+                                                $pickupStart = $item->pickup_time_start_snapshot ?: $item->foodListing?->pickup_time_start;
+                                                $pickupEnd = $item->pickup_time_end_snapshot ?: $item->foodListing?->pickup_time_end;
+                                            @endphp
+                                            <div class="fw-semibold" dusk="item-name">{{ $foodName }}</div>
+                                            @if ($pickupLocation)
                                                 <div class="small text-secondary">
-                                                    Lokasi Ambil: {{ $item->foodListing->pickup_location }}
-                                                    ({{ \Illuminate\Support\Str::substr($item->foodListing->pickup_time_start, 0, 5) }} - {{ \Illuminate\Support\Str::substr($item->foodListing->pickup_time_end, 0, 5) }} WIB)
+                                                    Lokasi Ambil: {{ $pickupLocation }}
+                                                    @if($pickupStart && $pickupEnd)
+                                                        ({{ \Illuminate\Support\Str::substr((string) $pickupStart, 0, 5) }} - {{ \Illuminate\Support\Str::substr((string) $pickupEnd, 0, 5) }} WIB)
+                                                    @endif
                                                 </div>
                                             @endif
                                         </td>
@@ -99,7 +107,7 @@
                     <div class="col-md-6">
                         <div class="card bg-light border-0 rounded-3 p-3 h-100">
                             <h3 class="h6 fw-bold mb-2">Informasi Vendor</h3>
-                            <p class="mb-1 fw-semibold" dusk="vendor-name">{{ $order->vendor->name ?? '-' }}</p>
+                            <p class="mb-1 fw-semibold" dusk="vendor-name">{{ $order->vendor_name_snapshot ?: ($order->vendor->name ?? '-') }}</p>
                             @if ($order->vendor?->phone_number)
                                 <p class="small text-secondary mb-0">Telepon: {{ $order->vendor->phone_number }}</p>
                             @endif
@@ -119,7 +127,7 @@
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                    <a href="{{ route('dashboard') }}" class="btn btn-secondary" dusk="back-to-dashboard">Kembali ke Beranda</a>
+                    <a href="{{ route('orders.index') }}" class="btn btn-secondary" dusk="back-to-order-history">Kembali ke Riwayat Pesanan</a>
                 </div>
             </div>
         </div>

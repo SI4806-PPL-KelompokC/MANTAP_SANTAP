@@ -13,6 +13,10 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'food_listing_id',
+        'food_name_snapshot',
+        'pickup_location_snapshot',
+        'pickup_time_start_snapshot',
+        'pickup_time_end_snapshot',
         'quantity',
         'price',
         'subtotal',

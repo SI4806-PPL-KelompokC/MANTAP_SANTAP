@@ -22,6 +22,7 @@ class Order extends Model
         'order_code',
         'user_id',
         'vendor_id',
+        'vendor_name_snapshot',
         'total_price',
         'order_status',
         'payment_status',

@@ -48,7 +48,7 @@ class DonationClaimController extends Controller
 
         $existingClaim = DonationClaim::where('food_listing_id', $foodListing->id)
             ->where('user_id', auth()->id())
-            ->where('status', 'claimed')
+            ->whereIn('status', DonationClaim::ACTIVE_STATUSES)
             ->first();
 
         return view('donations.show', compact('foodListing', 'existingClaim'));
@@ -70,7 +70,7 @@ class DonationClaimController extends Controller
             // Mencegah klaim ganda oleh relawan yang sama pada makanan yang sama
             $alreadyClaimed = DonationClaim::where('food_listing_id', $lockedListing->id)
                 ->where('user_id', $request->user()->id)
-                ->where('status', 'claimed')
+                ->whereIn('status', DonationClaim::ACTIVE_STATUSES)
                 ->lockForUpdate()
                 ->exists();
 
@@ -98,9 +98,16 @@ class DonationClaimController extends Controller
                 ]);
             }
 
+            $lockedListing->loadMissing('user');
+
             $donationClaim = DonationClaim::create([
                 'food_listing_id' => $lockedListing->id,
                 'user_id' => $request->user()->id,
+                'vendor_name_snapshot' => $lockedListing->user?->name,
+                'food_name_snapshot' => $lockedListing->name,
+                'pickup_location_snapshot' => $lockedListing->pickup_location,
+                'pickup_time_start_snapshot' => $lockedListing->pickup_time_start,
+                'pickup_time_end_snapshot' => $lockedListing->pickup_time_end,
                 'quantity' => $requestedQuantity,
                 'status' => 'claimed',
                 'pickup_notes' => $validated['pickup_notes'] ?? null,

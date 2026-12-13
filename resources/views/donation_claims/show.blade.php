@@ -2,6 +2,14 @@
 @section('title', 'Detail & Jadwal Pengambilan Klaim #' . $donationClaim->id)
 
 @section('content')
+@php
+    $foodListing = $donationClaim->foodListing;
+    $foodName = $donationClaim->food_name_snapshot ?: ($foodListing?->name ?? '-');
+    $vendorName = $donationClaim->vendor_name_snapshot ?: ($foodListing?->user?->name ?? 'Vendor');
+    $pickupLocation = $donationClaim->pickup_location_snapshot ?: ($foodListing?->pickup_location ?? '-');
+    $pickupStart = $donationClaim->pickup_time_start_snapshot ?: $foodListing?->pickup_time_start;
+    $pickupEnd = $donationClaim->pickup_time_end_snapshot ?: $foodListing?->pickup_time_end;
+@endphp
 <div class="row justify-content-center">
     <div class="col-lg-9">
         <nav aria-label="breadcrumb" class="mb-3">
@@ -49,7 +57,7 @@
                         @if($donationClaim->foodListing && $donationClaim->foodListing->photo)
                             <div class="col-md-4">
                                 <img data-food-image loading="lazy" src="{{ asset('storage/' . $donationClaim->foodListing->photo) }}"
-                                     alt="{{ $donationClaim->foodListing->name }}"
+                                     alt="{{ $foodName }}"
                                      class="img-fluid rounded-3 object-fit-cover w-100"
                                      style="max-height: 180px;"
                                      dusk="claim-food-photo">
@@ -67,7 +75,7 @@
                                 <span class="badge bg-success-subtle text-success-emphasis fw-semibold">Donasi Gratis</span>
                                 <span class="badge bg-secondary-subtle text-secondary-emphasis" dusk="food-category">{{ $donationClaim->foodListing->category ?? '-' }}</span>
                             </div>
-                            <h3 class="h5 fw-bold text-dark mb-1" dusk="food-name">{{ $donationClaim->foodListing->name ?? '-' }}</h3>
+                            <h3 class="h5 fw-bold text-dark mb-1" dusk="food-name">{{ $foodName }}</h3>
                             <p class="text-secondary small mb-2" dusk="food-description">{{ $donationClaim->foodListing->description ?? '-' }}</p>
                         </div>
                     </div>
@@ -99,7 +107,7 @@
                         <div class="col-md-6">
                             <div class="card food-card h-100 border border-light-subtle rounded-3 p-3">
                                 <span class="text-secondary small d-block mb-1">Penyedia Makanan (Vendor):</span>
-                                <strong class="fs-6 text-dark mb-1 d-block" dusk="vendor-name">{{ $donationClaim->foodListing->user->name ?? 'Vendor' }}</strong>
+                                <strong class="fs-6 text-dark mb-1 d-block" dusk="vendor-name">{{ $vendorName }}</strong>
                                 <div class="small text-secondary" dusk="vendor-phone">
                                     <strong>No. Telepon / WhatsApp:</strong>
                                     @if(!empty($donationClaim->foodListing->user->phone_number))
@@ -118,7 +126,7 @@
                                     <span class="fs-4">⏰</span>
                                     <div>
                                         <strong class="fs-6 text-dark d-block" dusk="pickup-schedule">
-                                            {{ substr($donationClaim->foodListing->pickup_time_start, 0, 5) }} - {{ substr($donationClaim->foodListing->pickup_time_end, 0, 5) }} WIB
+                                            {{ substr((string) $pickupStart, 0, 5) }} - {{ substr((string) $pickupEnd, 0, 5) }} WIB
                                         </strong>
                                         <span class="small text-secondary">Harap mengambil tepat pada rentang waktu ini</span>
                                     </div>
@@ -132,7 +140,7 @@
                                 <div class="d-flex align-items-start gap-2">
                                     <span class="fs-4 text-primary">📍</span>
                                     <div class="fw-semibold text-dark fs-6" dusk="pickup-location">
-                                        {{ $donationClaim->foodListing->pickup_location ?? '-' }}
+                                        {{ $pickupLocation }}
                                     </div>
                                 </div>
                             </div>

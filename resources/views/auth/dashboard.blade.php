@@ -60,6 +60,7 @@
             <div class="d-flex flex-wrap gap-2">
                 @if(auth()->user()->role === 'customer')
                     <a class="btn btn-primary" href="{{ route('special-discounts.index') }}">Jelajahi Special Discount</a>
+                    <a class="btn btn-secondary" href="{{ route('orders.index') }}">Riwayat Pesanan</a>
                 @else
                     <a class="btn btn-primary" href="{{ route('donations.index') }}">Cari donasi tersedia</a>
                     <a class="btn btn-secondary" href="{{ route('donation-claims.index') }}">Klaim Saya</a>

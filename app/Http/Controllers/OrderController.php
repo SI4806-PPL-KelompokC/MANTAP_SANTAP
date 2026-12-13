@@ -101,6 +101,7 @@ class OrderController extends Controller
 
             $unitPrice = (float) $lockedListing->price;
             $subtotal = round($unitPrice * $quantity, 2);
+            $lockedListing->loadMissing('user');
 
             $lockedListing->available_quantity -= $quantity;
             $lockedListing->save();
@@ -109,6 +110,7 @@ class OrderController extends Controller
                 'order_code' => Order::generateOrderCode(),
                 'user_id' => $request->user()->id,
                 'vendor_id' => $lockedListing->user_id,
+                'vendor_name_snapshot' => $lockedListing->user?->name,
                 'total_price' => $subtotal,
                 'order_status' => 'pending',
                 'payment_status' => 'unpaid',
@@ -119,6 +121,10 @@ class OrderController extends Controller
             OrderItem::create([
                 'order_id' => $newOrder->id,
                 'food_listing_id' => $lockedListing->id,
+                'food_name_snapshot' => $lockedListing->name,
+                'pickup_location_snapshot' => $lockedListing->pickup_location,
+                'pickup_time_start_snapshot' => $lockedListing->pickup_time_start,
+                'pickup_time_end_snapshot' => $lockedListing->pickup_time_end,
                 'quantity' => $quantity,
                 'price' => $unitPrice,
                 'subtotal' => $subtotal,

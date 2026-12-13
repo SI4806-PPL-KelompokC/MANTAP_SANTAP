@@ -14,9 +14,16 @@ class DonationClaim extends Model
 
     public const STATUSES = ['claimed', 'picked_up', 'distributed', 'completed', 'cancelled'];
 
+    public const ACTIVE_STATUSES = ['claimed', 'picked_up', 'distributed'];
+
     protected $fillable = [
         'food_listing_id',
         'user_id',
+        'vendor_name_snapshot',
+        'food_name_snapshot',
+        'pickup_location_snapshot',
+        'pickup_time_start_snapshot',
+        'pickup_time_end_snapshot',
         'quantity',
         'status',
         'pickup_notes',

@@ -102,6 +102,15 @@
                         {{-- Customer --}}
                         @if(auth()->user()->role === 'customer')
                             <a class="nav-link"
+                               href="{{ route('orders.index') }}"
+                               dusk="customer-orders-link"
+                               @if(request()->routeIs('orders.index'))
+                                   aria-current="page"
+                               @endif>
+                                Riwayat Pesanan
+                            </a>
+
+                            <a class="nav-link"
                                href="{{ route('special-discounts.index') }}"
                                dusk="customer-discounts-link"
                                @if(request()->routeIs('special-discounts.*'))
