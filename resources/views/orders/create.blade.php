@@ -320,7 +320,7 @@
                     <div class="p-3 rounded-3 bg-warning-subtle text-warning-emphasis small mb-4">
                         <div class="fw-bold mb-1">&#x1F4B3; Pembayaran Langsung ke Vendor</div>
                         <div>
-                            Pembayaran dilakukan langsung kepada mitra vendor (Tunai / QRIS / Transfer sesuai ketersediaan gerai) tanpa pemrosesan dana oleh sistem SANTAP.
+                            Pembayaran dilakukan langsung kepada mitra vendor (QRIS / Transfer sesuai metode yang diatur Vendor) tanpa pemrosesan dana oleh sistem SANTAP. Anda dapat memilih metode pembayaran setelah Vendor mengonfirmasi pesanan.
                         </div>
                     </div>
 

@@ -118,6 +118,78 @@
                     </div>
                 </div>
 
+                {{-- PBI-23 — Pilih Metode Pembayaran (Michael) --}}
+                @if ($order->payment_status === 'unpaid')
+                    <div class="mb-4" dusk="payment-section">
+                        <h2 class="h5 fw-bold mb-3">Pembayaran</h2>
+
+                        @if ($order->payment_marked_at)
+                            {{-- Sudah ditandai, menunggu verifikasi Vendor (DEC-018) --}}
+                            <div class="alert alert-info mb-0" dusk="payment-marked-info">
+                                <div class="fw-bold mb-1">&#x23F3; Menunggu Verifikasi Vendor</div>
+                                <p class="mb-1">
+                                    Anda telah menandai pembayaran melalui
+                                    <strong>{{ $order->paymentMethod?->typeLabel() }}</strong>
+                                    pada {{ $order->payment_marked_at->format('d/m/Y H:i') }} WIB.
+                                </p>
+                                <p class="mb-0 small text-secondary">
+                                    Vendor akan memeriksa penerimaan dana secara manual dan memverifikasi pembayaran Anda.
+                                </p>
+                            </div>
+                        @elseif ($order->canSelectPaymentMethod())
+                            {{-- Vendor sudah konfirmasi, Customer boleh pilih metode --}}
+                            @php
+                                $activeMethods = \App\Models\PaymentMethod::forVendor($order->vendor_id)->active()->get();
+                            @endphp
+
+                            @if ($activeMethods->isEmpty())
+                                <div class="alert alert-warning mb-0" dusk="no-payment-methods">
+                                    Vendor belum mengatur metode pembayaran. Silakan hubungi Vendor secara langsung.
+                                </div>
+                            @else
+                                <form method="POST" action="{{ route('orders.payment.store', $order) }}" dusk="payment-method-form">
+                                    @csrf
+                                    <div class="row g-3 mb-3">
+                                        @foreach ($activeMethods as $method)
+                                            <div class="col-md-6">
+                                                <label class="card bg-light border rounded-3 p-3 h-100 d-block"
+                                                       style="cursor: pointer;"
+                                                       dusk="payment-method-option-{{ $method->id }}">
+                                                    <div class="d-flex align-items-start gap-2">
+                                                        <input type="radio"
+                                                               name="payment_method_id"
+                                                               value="{{ $method->id }}"
+                                                               class="form-check-input mt-1"
+                                                               required
+                                                               dusk="payment-method-radio-{{ $method->id }}">
+                                                        <div>
+                                                            <div class="fw-bold">{{ $method->typeLabel() }}</div>
+                                                            <div class="small text-secondary">{{ $method->paymentSummary() }}</div>
+                                                            @if ($method->instructions)
+                                                                <div class="small text-secondary fst-italic mt-1">{{ $method->instructions }}</div>
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                    @error('payment_method_id')
+                                        <div class="text-danger small mb-3">{{ $message }}</div>
+                                    @enderror
+                                    <button type="submit" class="btn btn-primary fw-semibold" dusk="mark-paid-button">
+                                        Tandai Sudah Bayar
+                                    </button>
+                                </form>
+                            @endif
+                        @else
+                            <div class="alert alert-secondary mb-0" dusk="payment-waiting-confirmation">
+                                Menunggu Vendor mengonfirmasi pesanan sebelum Anda dapat memilih metode pembayaran.
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
                 <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                     <a href="{{ route('dashboard') }}" class="btn btn-secondary" dusk="back-to-dashboard">Kembali ke Beranda</a>
                 </div>

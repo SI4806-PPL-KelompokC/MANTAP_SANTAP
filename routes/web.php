@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use App\Http\Controllers\DonationClaimController;
 use App\Http\Controllers\FoodListingController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
 use App\Http\Controllers\Vendor\PaymentMethodController;
@@ -212,6 +213,11 @@ Route::middleware(['auth', 'role:customer'])
         Route::get('/{order}', [OrderController::class, 'show'])
             ->whereNumber('order')
             ->name('show');
+
+        // PBI-23 — Customer memilih metode pembayaran (Michael)
+        Route::post('/{order}/payment', [OrderPaymentController::class, 'store'])
+            ->whereNumber('order')
+            ->name('payment.store');
     });
 
 // Authentication
