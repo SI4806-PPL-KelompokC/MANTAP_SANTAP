@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -12,7 +13,19 @@ class DonationClaim extends Model
     /** @use HasFactory<DonationClaimFactory> */
     use HasFactory;
 
-    public const STATUSES = ['claimed', 'picked_up', 'distributed', 'completed', 'cancelled'];
+    public const STATUSES = [
+        'claimed',
+        'picked_up',
+        'distributed',
+        'completed',
+        'cancelled',
+    ];
+
+    public const ACTIVE_STATUSES = [
+        'claimed',
+        'picked_up',
+        'distributed',
+    ];
 
     public const STATUS_META = [
         'claimed' => [
@@ -40,6 +53,11 @@ class DonationClaim extends Model
     protected $fillable = [
         'food_listing_id',
         'user_id',
+        'vendor_name_snapshot',
+        'food_name_snapshot',
+        'pickup_location_snapshot',
+        'pickup_time_start_snapshot',
+        'pickup_time_end_snapshot',
         'quantity',
         'status',
         'pickup_notes',
@@ -78,7 +96,8 @@ class DonationClaim extends Model
     }
 
     /**
-     * Mengembalikan metadata label dan class badge status klaim secara konsisten (DEC-023).
+     * Mengembalikan metadata label dan class badge
+     * status klaim secara konsisten (DEC-023).
      *
      * @return array{class: string, label: string}
      */
@@ -95,7 +114,11 @@ class DonationClaim extends Model
      */
     public function referenceCode(): string
     {
-        return '#CLAIM-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+        return '#CLAIM-' . str_pad(
+            (string) $this->id,
+            5,
+            '0',
+            STR_PAD_LEFT
+        );
     }
 }
-

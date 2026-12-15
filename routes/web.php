@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
+use App\Http\Controllers\CustomerOrderHistoryController;
 use App\Http\Controllers\DonationClaimController;
 use App\Http\Controllers\FoodListingController;
 use App\Http\Controllers\OrderController;
@@ -201,6 +202,9 @@ Route::middleware(['auth', 'role:customer'])
     ->prefix('orders')
     ->name('orders.')
     ->group(function () {
+        Route::get('/', [CustomerOrderHistoryController::class, 'index'])
+            ->name('index');
+
         Route::get('/catalog', [OrderController::class, 'catalog'])
             ->name('catalog');
 

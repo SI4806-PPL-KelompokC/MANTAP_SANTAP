@@ -618,3 +618,27 @@ Melita37–39 riwayat/monitoring, Alil40–42 dashboard/filter/export, Farhan li
 ## Referensi pelaksanaan
 
 Urutan hard dependency vs integration dependency dan checkpoint tiap owner ada pada [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md); ownership/tanggal tetap pada [SPRINT2_PLAN.md](SPRINT2_PLAN.md). Persetujuan DEC-017–023 mencatat aturan bisnis, bukan klaim fitur telah diimplementasikan atau test PASS. Semua status/isi DEC-001–016 dipertahankan sebagai riwayat resmi; penjelasan hubungan/konflik di atas menjadi refinement yang harus dibaca bersama.
+
+---
+
+# DEC-024 — Opsi A untuk Klaim Aktif, Snapshot Histori dan Pemetaan Status
+
+**Status:** APPROVED
+**Tanggal:** 9 Desember 2026
+**Persetujuan:** Melita, untuk pelaksanaan PBI-17 Completion dan PBI-37–39 berdasarkan instruksi tim.
+
+## Decision
+
+1. Klaim aktif untuk proteksi duplikat relawan pada listing yang sama mencakup `claimed`, `picked_up`, dan `distributed`. Status `completed` dan `cancelled` tidak aktif. Tidak ada klaim baru untuk melewati lifecycle klaim yang sama.
+2. Histori transaksi menggunakan snapshot nullable yang diisi ketika transaksi dibuat. Data lama yang belum memiliki snapshot memakai fallback relasi hanya untuk kompatibilitas legacy; transaksi baru tidak bergantung pada perubahan live `food_listings` untuk nama, vendor, lokasi, atau jadwal pickup.
+3. Snapshot order menyimpan nama vendor pada `orders` serta nama makanan, lokasi pickup, dan waktu pickup pada `order_items`. Snapshot klaim donasi menyimpan nama vendor, nama makanan, lokasi pickup, dan waktu pickup pada `donation_claims`.
+4. Status database existing tidak diubah atau ditambah melalui keputusan ini. UI dan query menggunakan mapping terpusat yang mempertahankan status existing (`pending`, `confirmed`, `completed`, `cancelled` untuk order; `claimed`, `picked_up`, `distributed`, `completed`, `cancelled` untuk claim). `cancelled` tetap ditampilkan sebagai histori, tetapi tidak dihitung sebagai transaksi berhasil sesuai DEC-023.
+5. Migration baru wajib backward-compatible dan tidak mengubah migration lama atau memodifikasi data historis secara massal.
+
+## Dampak
+
+PBI-17, PBI-37, PBI-38, PBI-39 dan Alil40–42; `DonationClaimController`, `OrderController`, model terkait, migration snapshot, view histori/monitoring, query status dan tests. Perubahan status aktif klaim harus diuji ulang pada alur pickup/distribusi Queen28–30 sebelum integrasi akhir.
+
+## Batasan implementasi
+
+Keputusan ini tidak mengesahkan payment gateway, perubahan role/authorization, auto-cancel, refund, restock baru, atau status order tambahan. Pemetaan metrik lintas dashboard/monitoring/export tetap harus menggunakan unit hitung yang sama ketika PBI-40–42 diimplementasikan.
