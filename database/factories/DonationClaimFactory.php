@@ -22,6 +22,7 @@ class DonationClaimFactory extends Factory
             'quantity' => fake()->numberBetween(1, 5),
             'status' => 'claimed',
             'pickup_notes' => null,
+            'distribution_notes' => null,
             'proof_photo' => null,
             'claimed_at' => now(),
             'picked_up_at' => null,
@@ -50,6 +51,8 @@ class DonationClaimFactory extends Factory
             'status' => 'distributed',
             'picked_up_at' => now()->subHour(),
             'distributed_at' => now(),
+            'distribution_notes' => 'Makanan telah disalurkan kepada penerima manfaat di sekitar lokasi.',
+            'proof_photo' => 'donation-proofs/test-proof.jpg',
         ]);
     }
 
