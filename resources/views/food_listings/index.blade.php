@@ -163,6 +163,14 @@
                                                 </a>
                                             @endif
 
+                                            @if ($item->isRevisable())
+                                                <a href="{{ route('food-listings.revise', $item) }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   dusk="revise-food-{{ $item->id }}">
+                                                    Perbaiki &amp; Ajukan Ulang
+                                                </a>
+                                            @endif
+
                                             @if ($item->mechanism === 'special_discount' && $item->status !== 'completed')
                                                 @unless ($item->approval_status === 'pending' && $item->status === 'pending')
                                                     <a href="{{ route('vendor.special-discounts.edit', $item) }}" class="btn btn-sm btn-outline-primary" dusk="edit-discount-{{ $item->id }}">Ubah diskon</a>
@@ -189,6 +197,7 @@
 
                                             @if (
                                                 ! ($item->approval_status === 'pending' && $item->status === 'pending')
+                                                && ! $item->isRevisable()
                                                 && ! in_array($item->status, ['pending', 'active'], true)
                                                 && ! ($item->mechanism === 'special_discount' && $item->status !== 'completed')
                                             )
@@ -209,6 +218,34 @@
                                                 <div class="card card-body bg-light">
                                                     <h2 class="h6 fw-semibold">Catatan revisi: {{ $item->name }}</h2>
                                                     <p class="mb-0 text-break" style="white-space: pre-wrap;">{{ $item->revision_notes }}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endif
+
+                                {{-- Riwayat keputusan lintas siklus pengajuan (PBI-13 Replacement) --}}
+                                @if ($item->decisionHistories->isNotEmpty())
+                                    <tr>
+                                        <td colspan="7" class="px-4">
+                                            <button class="btn btn-sm btn-outline-secondary revision-toggle mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#decision-history-{{ $item->id }}" aria-expanded="false" aria-controls="decision-history-{{ $item->id }}" dusk="decision-history-toggle-{{ $item->id }}">
+                                                Riwayat keputusan ({{ $item->decisionHistories->count() }})
+                                                <svg class="revision-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                            </button>
+                                            <div class="collapse mb-3" id="decision-history-{{ $item->id }}" dusk="decision-history-panel-{{ $item->id }}">
+                                                <div class="card card-body bg-light">
+                                                    <h2 class="h6 fw-semibold mb-2">Riwayat keputusan: {{ $item->name }}</h2>
+                                                    <ul class="list-unstyled mb-0 small">
+                                                        @foreach ($item->decisionHistories as $history)
+                                                            <li class="@unless($loop->last) pb-2 mb-2 border-bottom @endunless">
+                                                                <strong>{{ \App\Models\FoodListingDecisionHistory::ACTION_LABELS[$history->action] ?? ucfirst($history->action) }}</strong>
+                                                                <span class="text-secondary">· {{ $history->created_at?->format('d/m/Y H:i') }} WIB</span>
+                                                                @if (filled($history->notes))
+                                                                    <div class="text-break mt-1" style="white-space: pre-wrap;">{{ $history->notes }}</div>
+                                                                @endif
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
                                                 </div>
                                             </div>
                                         </td>

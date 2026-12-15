@@ -1,0 +1,401 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\FoodListing;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class VendorOrderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @return array{vendor: User, customer: User, listing: FoodListing, order: Order, item: OrderItem}
+     */
+    private function createOrderFixture(array $orderOverrides = [], array $listingOverrides = [], int $orderedQty = 3): array
+    {
+        $vendor = User::factory()->create(['role' => 'vendor', 'name' => 'Vendor Rasa']);
+        $customer = User::factory()->create(['role' => 'customer', 'name' => 'Customer Uji']);
+
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create(array_merge([
+            'user_id' => $vendor->id,
+            'name' => 'Paket Roti Sore',
+            'price' => 15000.00,
+            'initial_quantity' => 10,
+            'available_quantity' => 10 - $orderedQty,
+        ], $listingOverrides));
+
+        $order = Order::factory()->create(array_merge([
+            'user_id' => $customer->id,
+            'vendor_id' => $vendor->id,
+            'total_price' => 15000.00 * $orderedQty,
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+            'pickup_method' => 'pickup',
+        ], $orderOverrides));
+
+        $item = OrderItem::create([
+            'order_id' => $order->id,
+            'food_listing_id' => $listing->id,
+            'quantity' => $orderedQty,
+            'price' => 15000.00,
+            'subtotal' => 15000.00 * $orderedQty,
+        ]);
+
+        return compact('vendor', 'customer', 'listing', 'order', 'item');
+    }
+
+    public function test_guest_cannot_access_vendor_orders_or_order_actions(): void
+    {
+        ['order' => $order] = $this->createOrderFixture();
+
+        $this->get(route('vendor.orders.index'))->assertRedirect(route('login'));
+        $this->get(route('vendor.orders.show', $order))->assertRedirect(route('login'));
+        $this->patch(route('vendor.orders.confirm', $order))->assertRedirect(route('login'));
+        $this->patch(route('vendor.orders.complete', $order))->assertRedirect(route('login'));
+        $this->patch(route('vendor.orders.cancel', $order))->assertRedirect(route('login'));
+    }
+
+    public function test_non_vendor_roles_cannot_access_vendor_orders_or_order_actions(): void
+    {
+        ['order' => $order] = $this->createOrderFixture();
+
+        foreach (['customer', 'relawan', 'admin'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+
+            $this->actingAs($user)->get(route('vendor.orders.index'))->assertForbidden();
+            $this->actingAs($user)->get(route('vendor.orders.show', $order))->assertForbidden();
+            $this->actingAs($user)->patch(route('vendor.orders.confirm', $order))->assertForbidden();
+            $this->actingAs($user)->patch(route('vendor.orders.complete', $order))->assertForbidden();
+            $this->actingAs($user)->patch(route('vendor.orders.cancel', $order))->assertForbidden();
+        }
+    }
+
+    public function test_vendor_can_view_own_incoming_orders_and_filter_by_status(): void
+    {
+        ['vendor' => $vendorA, 'order' => $pendingOrder] = $this->createOrderFixture([
+            'order_code' => 'ORD-20261208-PEND',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $confirmedOrder = Order::factory()->create([
+            'vendor_id' => $vendorA->id,
+            'order_code' => 'ORD-20261208-CONF',
+            'order_status' => 'confirmed',
+            'payment_status' => 'paid',
+        ]);
+
+        ['order' => $otherVendorOrder] = $this->createOrderFixture([
+            'order_code' => 'ORD-20261208-OTHR',
+        ]);
+
+        $response = $this->actingAs($vendorA)->get(route('vendor.orders.index'));
+
+        $response->assertOk()
+            ->assertSee($pendingOrder->order_code)
+            ->assertSee($confirmedOrder->order_code)
+            ->assertDontSee($otherVendorOrder->order_code);
+
+        $filtered = $this->actingAs($vendorA)->get(route('vendor.orders.index', [
+            'order_status' => 'confirmed',
+            'payment_status' => 'paid',
+        ]));
+
+        $filtered->assertOk()
+            ->assertSee($confirmedOrder->order_code)
+            ->assertDontSee($pendingOrder->order_code)
+            ->assertDontSee($otherVendorOrder->order_code);
+    }
+
+    public function test_vendor_cannot_view_or_mutate_another_vendors_order(): void
+    {
+        ['order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+        $otherVendor = User::factory()->create(['role' => 'vendor']);
+
+        $this->actingAs($otherVendor)->get(route('vendor.orders.show', $order))->assertForbidden();
+        $this->actingAs($otherVendor)->patch(route('vendor.orders.confirm', $order))->assertForbidden();
+        $this->actingAs($otherVendor)->patch(route('vendor.orders.complete', $order))->assertForbidden();
+        $this->actingAs($otherVendor)->patch(route('vendor.orders.cancel', $order))->assertForbidden();
+
+        $this->assertSame('pending', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_can_confirm_pending_order_without_changing_stock(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture();
+
+        $response = $this->actingAs($vendor)->patch(route('vendor.orders.confirm', $order));
+
+        $response->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_cannot_confirm_order_that_is_not_pending(): void
+    {
+        foreach (['confirmed', 'completed', 'cancelled'] as $status) {
+            ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+                'order_status' => $status,
+            ]);
+
+            $this->actingAs($vendor)
+                ->patch(route('vendor.orders.confirm', $order))
+                ->assertRedirect(route('vendor.orders.show', $order))
+                ->assertSessionHas('error');
+
+            $this->assertSame($status, $order->fresh()->order_status);
+        }
+    }
+
+    public function test_vendor_cannot_complete_order_before_payment_is_verified(): void
+    {
+        ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+            'order_status' => 'confirmed',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.complete', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('error');
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+    }
+
+    public function test_vendor_can_complete_confirmed_and_paid_order_without_changing_stock(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'order_status' => 'confirmed',
+            'payment_status' => 'paid',
+        ]);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.complete', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('completed', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_cannot_complete_pending_cancelled_or_already_completed_order(): void
+    {
+        foreach (['pending', 'cancelled', 'completed'] as $status) {
+            ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+                'order_status' => $status,
+                'payment_status' => 'paid',
+            ]);
+
+            $this->actingAs($vendor)
+                ->patch(route('vendor.orders.complete', $order))
+                ->assertRedirect(route('vendor.orders.show', $order))
+                ->assertSessionHas('error');
+
+            $this->assertSame($status, $order->fresh()->order_status);
+        }
+    }
+
+    public function test_vendor_can_cancel_unpaid_order_and_restocks_exactly_once(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ], [], 4);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $order->fresh()->order_status);
+        $this->assertSame(10, $listing->fresh()->available_quantity);
+
+        // Pemanggilan ulang (retry / klik ganda) tidak boleh mengembalikan stok kedua kali.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('error');
+
+        $this->assertSame('cancelled', $order->fresh()->order_status);
+        $this->assertSame(10, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_cannot_cancel_paid_order_through_pre_payment_flow(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'order_status' => 'confirmed',
+            'payment_status' => 'paid',
+        ], [], 3);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('error');
+
+        $this->actingAs($vendor)
+            ->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSeeText('Pembayaran sudah terverifikasi.')
+            ->assertDontSee('cancel-order-button', false);
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_cancelling_order_does_not_reactivate_cancelled_food_listing(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture(
+            ['order_status' => 'confirmed', 'payment_status' => 'unpaid'],
+            ['status' => 'cancelled'],
+            2
+        );
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $freshListing = $listing->fresh();
+        $this->assertSame('cancelled', $freshListing->status);
+        $this->assertSame(10, $freshListing->available_quantity);
+    }
+
+    public function test_historical_order_totals_do_not_change_when_listing_price_changes(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'order_status' => 'confirmed',
+            'payment_status' => 'paid',
+        ], [], 2);
+
+        $listing->update([
+            'price' => 99000.00,
+            'name' => 'Nama Baru Setelah Order',
+        ]);
+
+        $response = $this->actingAs($vendor)->get(route('vendor.orders.show', $order));
+
+        $response->assertOk()
+            ->assertSee('Rp 30.000')
+            ->assertSee('Rp 15.000');
+
+        $this->assertSame('30000.00', $order->fresh()->total_price);
+    }
+
+    public function test_customer_order_to_vendor_confirm_and_cancel_restores_initial_stock_across_full_flow(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'initial_quantity' => 10,
+            'available_quantity' => 10,
+            'price' => 12000.00,
+        ]);
+
+        // 1. Customer membuat order -> stok berkurang 1x saat order dibuat.
+        $this->actingAs($customer)->post(route('orders.store', $listing), [
+            'quantity' => 4,
+            'pickup_method' => 'pickup',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame(6, $listing->fresh()->available_quantity);
+
+        // 2. Vendor mengonfirmasi pesanan -> stok tetap 6.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.confirm', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame(6, $listing->fresh()->available_quantity);
+
+        // 3. Selama masih unpaid, Vendor dapat membatalkan -> stok kembali ke 10 tepat 1x.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $order->fresh()->order_status);
+        $this->assertSame(10, $listing->fresh()->available_quantity);
+
+        // 4. Customer melihat status terbaru Dibatalkan di halaman detail order-nya.
+        $this->actingAs($customer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSeeText('Dibatalkan');
+    }
+
+    public function test_cancelling_confirmed_unpaid_multi_item_order_restocks_all_listings_once(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $listingA = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'initial_quantity' => 8,
+            'available_quantity' => 5,
+            'price' => 10000.00,
+        ]);
+
+        $listingB = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'initial_quantity' => 6,
+            'available_quantity' => 4,
+            'price' => 15000.00,
+        ]);
+
+        $order = Order::factory()->create([
+            'user_id' => $customer->id,
+            'vendor_id' => $vendor->id,
+            'total_price' => 60000.00,
+            'order_status' => 'confirmed',
+            'payment_status' => 'unpaid',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'food_listing_id' => $listingA->id,
+            'quantity' => 3,
+            'price' => 10000.00,
+            'subtotal' => 30000.00,
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'food_listing_id' => $listingB->id,
+            'quantity' => 2,
+            'price' => 15000.00,
+            'subtotal' => 30000.00,
+        ]);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $order->fresh()->order_status);
+        $this->assertSame(8, $listingA->fresh()->available_quantity);
+        $this->assertSame(6, $listingB->fresh()->available_quantity);
+
+        // Panggilan kedua tidak boleh menggandakan restock di salah satu item.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertSessionHas('error');
+
+        $this->assertSame(8, $listingA->fresh()->available_quantity);
+        $this->assertSame(6, $listingB->fresh()->available_quantity);
+    }
+}

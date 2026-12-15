@@ -88,6 +88,26 @@
                                 Status Donasi
                             </a>
 
+                            {{-- PBI-31–33 Farhan --}}
+                            <a class="nav-link"
+                               href="{{ route('vendor.orders.index') }}"
+                               dusk="vendor-orders-link"
+                               @if(request()->routeIs('vendor.orders.*'))
+                                   aria-current="page"
+                               @endif>
+                                Pesanan Masuk
+                            </a>
+
+                            {{-- PBI-22 Michael --}}
+                            <a class="nav-link"
+                               href="{{ route('vendor.payment-methods.index') }}"
+                               dusk="payment-methods-link"
+                               @if(request()->routeIs('vendor.payment-methods.*'))
+                                   aria-current="page"
+                               @endif>
+                                Metode Pembayaran
+                            </a>
+
                             <a class="nav-link"
                                href="{{ route('food-listings.create') }}"
                                dusk="add-food-link"

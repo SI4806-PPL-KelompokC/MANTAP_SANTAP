@@ -15,6 +15,11 @@
     $initialCo2 = number_format(0.8 * $initialQty, 1, '.', '');
     $startTime = \Illuminate\Support\Str::substr($foodListing->pickup_time_start, 0, 5);
     $endTime = \Illuminate\Support\Str::substr($foodListing->pickup_time_end, 0, 5);
+
+    $offersDelivery = (bool) (
+        $foodListing->user?->vendorProfile?->offers_delivery ?? false
+    );
+    $selectedMethod = old('pickup_method', 'pickup');
 @endphp
 
 <!-- Top Bar: Navigation Breadcrumbs & Trust Badge -->
@@ -41,8 +46,9 @@
     <input type="hidden" name="food_listing_id" value="{{ $foodListing->id }}">
 
     <div class="row g-4 align-items-start">
-        <!-- KOLOM KIRI (7 Kolom pada Desktop) -->
+        <!-- KOLOM KIRI -->
         <div class="col-lg-7 d-flex flex-column gap-4">
+
             <!-- Section 1: Kartu Ringkasan Menu Surplus -->
             <div class="card rounded-4 shadow-sm border-0" dusk="food-listing-summary">
                 <div class="card-body p-4">
@@ -178,7 +184,7 @@
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <div>
                             <span class="text-uppercase small fw-bold text-secondary">Logistik Pesanan</span>
-                            <h2 class="h5 fw-bold mb-0">Metode Pengambilan Makanan</h2>
+                            <h2 class="h5 fw-bold mb-0">Metode Penerimaan Makanan</h2>
                         </div>
                     </div>
 
@@ -190,15 +196,23 @@
                             name="pickup_method"
                             dusk="pickup-method-select"
                         >
-                            <option value="pickup" selected>Ambil Langsung di Lokasi (Self-Pickup)</option>
+                            <option value="pickup" @selected($selectedMethod === 'pickup')>
+                                Ambil Langsung di Lokasi (Self-Pickup)
+                            </option>
+
+                            @if ($offersDelivery)
+                                <option value="delivery" @selected($selectedMethod === 'delivery')>
+                                    Delivery
+                                </option>
+                            @endif
                         </select>
                         @error('pickup_method')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <!-- Interactive Option Cards Synchronized with Select -->
                     <div class="d-flex flex-column gap-3">
+                        <!-- Pickup -->
                         <div
                             id="card-pickup-self"
                             class="p-3 rounded-4 border border-primary bg-success-subtle"
@@ -216,7 +230,19 @@
                             </div>
                         </div>
 
-                        <p class="small text-secondary mb-0" dusk="delivery-unavailable">Delivery belum tersedia. Pesanan diambil langsung di lokasi Vendor.</p>
+                        <!-- Delivery -->
+                        @if ($offersDelivery)
+                            <div class="p-3 rounded-4 border">
+                                <div class="fw-bold mb-1">Delivery</div>
+                                <p class="small text-secondary mb-0">
+                                    Vendor menyediakan layanan delivery untuk pesanan ini.
+                                </p>
+                            </div>
+                        @else
+                            <p class="small text-secondary mb-0" dusk="delivery-unavailable">
+                                Delivery belum tersedia. Pesanan diambil langsung di lokasi Vendor.
+                            </p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -245,7 +271,7 @@
             </div>
         </div>
 
-        <!-- KOLOM KANAN: Sticky Summary Card (5 Kolom pada Desktop) -->
+        <!-- KOLOM KANAN: Sticky Summary Card -->
         <div class="col-lg-5 position-sticky" style="top: 1.5rem;">
             <div class="card rounded-4 shadow-sm border-0 mb-3">
                 <div class="card-body p-4">
@@ -294,7 +320,7 @@
                     <div class="p-3 rounded-3 bg-warning-subtle text-warning-emphasis small mb-4">
                         <div class="fw-bold mb-1">&#x1F4B3; Pembayaran Langsung ke Vendor</div>
                         <div>
-                            Pembayaran dilakukan langsung kepada mitra vendor (Tunai / QRIS / Transfer sesuai ketersediaan gerai) tanpa pemrosesan dana oleh sistem SANTAP.
+                            Pembayaran dilakukan langsung kepada mitra vendor (QRIS / Transfer sesuai metode yang diatur Vendor) tanpa pemrosesan dana oleh sistem SANTAP. Anda dapat memilih metode pembayaran setelah Vendor mengonfirmasi pesanan.
                         </div>
                     </div>
 
@@ -314,7 +340,7 @@
                     </div>
 
                     <p class="small text-secondary text-center mt-3 mb-0">
-                        Dengan mengonfirmasi, Anda berkomitmen mengambil makanan surplus ini pada rentang waktu <strong>{{ $startTime }} - {{ $endTime }} WIB</strong>.
+                        Dengan mengonfirmasi, Anda berkomitmen menerima makanan surplus sesuai metode penerimaan yang dipilih.
                     </p>
                 </div>
             </div>

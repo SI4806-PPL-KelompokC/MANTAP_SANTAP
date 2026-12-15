@@ -60,16 +60,14 @@
                             </td>
                             <td>
                                 @php
-                                    $statusMap = [
-                                        'claimed' => ['class' => 'bg-info-subtle text-info-emphasis border-info-subtle', 'label' => 'Menunggu Pengambilan'],
-                                        'picked_up' => ['class' => 'bg-warning-subtle text-warning-emphasis border-warning-subtle', 'label' => 'Sudah Diambil'],
-                                        'distributed' => ['class' => 'bg-primary-subtle text-primary-emphasis border-primary-subtle', 'label' => 'Didistribusikan'],
-                                        'completed' => ['class' => 'bg-success-subtle text-success-emphasis border-success-subtle', 'label' => 'Selesai'],
-                                        'cancelled' => ['class' => 'bg-danger-subtle text-danger-emphasis border-danger-subtle', 'label' => 'Dibatalkan'],
-                                    ];
-                                    $statusInfo = $statusMap[$claim->status] ?? ['class' => 'bg-secondary-subtle text-secondary-emphasis', 'label' => ucfirst($claim->status)];
+                                    $statusInfo = \App\Models\DonationClaim::statusMeta($claim->status);
                                 @endphp
                                 <span class="badge border {{ $statusInfo['class'] }}" dusk="claim-status-{{ $claim->id }}">{{ $statusInfo['label'] }}</span>
+                                @if($claim->picked_up_at)
+                                    <div class="small text-secondary mt-1">
+                                        Diambil: {{ \Carbon\Carbon::parse($claim->picked_up_at)->translatedFormat('d M Y, H:i') }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="text-end pe-4">
                                 <a href="{{ route('donation-claims.show', $claim) }}" class="btn btn-sm btn-outline-primary" dusk="view-claim-{{ $claim->id }}">
