@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -61,6 +60,7 @@ class DonationClaim extends Model
         'quantity',
         'status',
         'pickup_notes',
+        'distribution_notes',
         'proof_photo',
         'claimed_at',
         'picked_up_at',

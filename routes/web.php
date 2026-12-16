@@ -182,6 +182,11 @@ Route::middleware(['auth', 'role:relawan'])
         Route::patch('/donation-claims/{donationClaim}/confirm-pickup', [DonationClaimController::class, 'confirmPickup'])
             ->whereNumber('donationClaim')
             ->name('donation-claims.confirm-pickup');
+
+        // PBI-29 — Dokumentasi Catatan dan Bukti Penyaluran Donasi (Queen)
+        Route::post('/donation-claims/{donationClaim}/distribute', [DonationClaimController::class, 'distribute'])
+            ->whereNumber('donationClaim')
+            ->name('donation-claims.distribute');
     });
 
 // PBI-07–09 — Admin Food Validation (Gladys)
