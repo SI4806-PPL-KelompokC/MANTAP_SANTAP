@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DonationMonitoringController;
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use App\Http\Controllers\CustomerOrderHistoryController;
 use App\Http\Controllers\DonationClaimController;
@@ -116,6 +117,11 @@ Route::middleware(['auth', 'role:vendor'])
     ->group(function () {
         Route::get('/', [VendorDonationController::class, 'index'])
             ->name('index');
+
+        // PBI-30 — Vendor melihat bukti dan status penyaluran donasi (Queen)
+        Route::get('/{foodListing}', [VendorDonationController::class, 'show'])
+            ->whereNumber('foodListing')
+            ->name('show');
     });
 
 // PBI-31–33 — Order Management (Farhan)
@@ -200,6 +206,14 @@ Route::middleware(['auth', 'role:admin'])
     
     Route::post('/admin/food-submissions/{foodListing}/reject', [FoodSubmissionValidationController::class, 'reject'])
         ->name('admin.food-submissions.reject');
+
+    // PBI-30 — Admin melihat bukti dan status penyaluran donasi (Queen)
+    Route::get('/admin/donations', [DonationMonitoringController::class, 'index'])
+        ->name('admin.donations.index');
+
+    Route::get('/admin/donations/{donationClaim}', [DonationMonitoringController::class, 'show'])
+        ->whereNumber('donationClaim')
+        ->name('admin.donations.show');
 });
 
 // PBI-19–21 — Special Discount Ordering (Hafsya)
