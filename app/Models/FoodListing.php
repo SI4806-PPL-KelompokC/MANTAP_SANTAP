@@ -59,4 +59,42 @@ class FoodListing extends Model
     {
         return $this->hasMany(DonationClaim::class);
     }
+
+    public function decisionHistories(): HasMany
+    {
+        return $this->hasMany(FoodListingDecisionHistory::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
+    public function isExpired(): bool
+    {
+        if (! $this->expiry_date) {
+            return false;
+        }
+
+        $today = now()->toDateString();
+        $expiryDate = $this->expiry_date->toDateString();
+
+        if ($expiryDate < $today) {
+            return true;
+        }
+
+        if ($expiryDate === $today && filled($this->pickup_time_end)) {
+            $endTime = strlen((string) $this->pickup_time_end) === 5
+                ? $this->pickup_time_end.':00'
+                : (string) $this->pickup_time_end;
+
+            return $endTime < now()->format('H:i:s');
+        }
+
+        return false;
+    }
+
+    public function isRevisable(): bool
+    {
+        return $this->approval_status === 'rejected'
+            && $this->status === 'pending'
+            && ! $this->isExpired();
+    }
 }

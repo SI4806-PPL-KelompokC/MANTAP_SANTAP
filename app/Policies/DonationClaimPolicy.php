@@ -30,5 +30,13 @@ class DonationClaimPolicy
     {
         return $user->role === 'relawan';
     }
+
+    /**
+     * Determine whether the user can confirm pickup for a claim (PBI-28).
+     */
+    public function confirmPickup(User $user, DonationClaim $donationClaim): bool
+    {
+        return $user->role === 'relawan' && $user->id === $donationClaim->user_id;
+    }
 }
 

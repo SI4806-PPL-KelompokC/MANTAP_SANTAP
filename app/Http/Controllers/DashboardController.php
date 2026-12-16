@@ -5,21 +5,30 @@ namespace App\Http\Controllers;
 use App\Models\DonationClaim;
 use App\Models\FoodListing;
 use App\Models\Order;
+use App\Queries\AdminActivitySummary;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, AdminActivitySummary $activitySummary): View
     {
         $summary = [];
+        $adminActivity = null;
         $recentListings = collect();
         $recentOrders = collect();
         $recentClaims = collect();
         $donationCount = 0;
         if ($request->user()->role === 'admin') {
             $pending = FoodListing::query()->where('approval_status', 'pending');
-            $summary['pending'] = (clone $pending)->count();
+            try {
+                $adminActivity = $activitySummary->get();
+            } catch (QueryException $exception) {
+                report($exception);
+            }
+            // Preserve the existing queue contract even if activity counts are unavailable.
+            $summary['pending'] = $adminActivity['pending'] ?? (clone $pending)->count();
             $recentListings = $pending->with('user')->latest()->limit(5)->get();
         } elseif ($request->user()->role === 'vendor') {
             $own = FoodListing::query()->where('user_id', $request->user()->id);
@@ -41,6 +50,6 @@ class DashboardController extends Controller
                 ->with('foodListing')->latest()->limit(3)->get();
         }
 
-        return view('auth.dashboard', compact('summary', 'recentListings', 'recentOrders', 'recentClaims', 'donationCount'));
+        return view('auth.dashboard', compact('summary', 'recentListings', 'recentOrders', 'recentClaims', 'donationCount', 'adminActivity'));
     }
 }

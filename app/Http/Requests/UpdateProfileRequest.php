@@ -21,6 +21,7 @@ class UpdateProfileRequest extends FormRequest
             'address' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'vendor_name' => $isVendor ? ['sometimes', 'nullable', 'string', 'max:255'] : ['prohibited'],
             'vendor_address' => $isVendor ? ['sometimes', 'nullable', 'string', 'max:2000'] : ['prohibited'],
+            'offers_delivery' => $isVendor ? ['sometimes', 'boolean'] : ['prohibited'],
         ];
     }
 
@@ -40,6 +41,8 @@ class UpdateProfileRequest extends FormRequest
             'vendor_address.string' => 'Alamat usaha harus berupa teks.',
             'vendor_address.max' => 'Alamat usaha maksimal 2000 karakter.',
             'vendor_address.prohibited' => 'Data usaha hanya dapat diisi oleh Vendor.',
+            'offers_delivery.boolean' => 'Pilihan layanan delivery tidak valid.',
+            'offers_delivery.prohibited' => 'Pengaturan delivery hanya dapat diubah oleh Vendor.',
         ];
     }
 }
