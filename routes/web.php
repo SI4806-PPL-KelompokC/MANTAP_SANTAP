@@ -8,6 +8,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
 use App\Http\Controllers\VendorDonationController;
+use App\Http\Controllers\VendorTransactionController;
 use Illuminate\Support\Facades\Route;
 
 // Homepage
@@ -95,7 +96,21 @@ Route::middleware(['auth', 'role:customer'])
             ->name('show');
     });
 
- // PBI 13-15 - Pengembangan Pengelolaan Donasi (Farhan)
+ // PBI-38 — Vendor Transaction History (Melita)
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor/transactions')
+    ->name('vendor.transactions.')
+    ->group(function () {
+        Route::get('/', [VendorTransactionController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{type}/{transaction}', [VendorTransactionController::class, 'show'])
+            ->whereIn('type', ['order', 'donation'])
+            ->whereNumber('transaction')
+            ->name('show');
+    });
+
+// PBI 13-15 - Pengembangan Pengelolaan Donasi (Farhan)
  // PBI-13–15 — Donation Management (Farhan)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/donations')
