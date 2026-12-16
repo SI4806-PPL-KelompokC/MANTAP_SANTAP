@@ -89,6 +89,13 @@
 
                             {{-- PBI-15 Farhan --}}
                             <a class="nav-link"
+                               href="{{ route('vendor.transactions.index') }}"
+                               dusk="vendor-transactions-link"
+                               @if(request()->routeIs('vendor.transactions.*')) aria-current="page" @endif>
+                                Riwayat Transaksi
+                            </a>
+
+                            <a class="nav-link"
                                href="{{ route('vendor.donations.index') }}"
                                dusk="vendor-donations-link"
                                @if(request()->routeIs('vendor.donations.*'))
