@@ -31,8 +31,15 @@ class SpecialDiscountOrderTest extends TestCase
         $this->actingAs($vendor)->get(route('orders.create', $listing))->assertForbidden();
         $this->actingAs($relawan)->get(route('orders.create', $listing))->assertForbidden();
 
-        $this->actingAs($vendor)->post(route('orders.store', $listing), ['quantity' => 1])->assertForbidden();
-        $this->actingAs($relawan)->post(route('orders.store', $listing), ['quantity' => 1])->assertForbidden();
+        $this->actingAs($vendor)->post(route('orders.store', $listing), [
+            'quantity' => 1,
+            'pickup_method' => 'pickup',
+        ])->assertForbidden();
+
+        $this->actingAs($relawan)->post(route('orders.store', $listing), [
+            'quantity' => 1,
+            'pickup_method' => 'pickup',
+        ])->assertForbidden();
     }
 
     public function test_customer_can_view_order_create_page_for_approved_special_discount_listing(): void
@@ -116,6 +123,7 @@ class SpecialDiscountOrderTest extends TestCase
             ->from(route('orders.create', $listing))
             ->post(route('orders.store', $listing), [
                 'quantity' => 5,
+                'pickup_method' => 'pickup',
             ]);
 
         $response->assertRedirect(route('orders.create', $listing));
@@ -148,11 +156,17 @@ class SpecialDiscountOrderTest extends TestCase
         $this->actingAs($customer)->get(route('orders.create', $donationListing))->assertNotFound();
 
         $this->actingAs($customer)
-            ->post(route('orders.store', $unapprovedListing), ['quantity' => 1])
+            ->post(route('orders.store', $unapprovedListing), [
+                'quantity' => 1,
+                'pickup_method' => 'pickup',
+            ])
             ->assertSessionHasErrors(['quantity']);
 
         $this->actingAs($customer)
-            ->post(route('orders.store', $donationListing), ['quantity' => 1])
+            ->post(route('orders.store', $donationListing), [
+                'quantity' => 1,
+                'pickup_method' => 'pickup',
+            ])
             ->assertSessionHasErrors(['quantity']);
 
         $this->assertDatabaseCount('orders', 0);
@@ -203,4 +217,3 @@ class SpecialDiscountOrderTest extends TestCase
             ->assertForbidden();
     }
 }
-

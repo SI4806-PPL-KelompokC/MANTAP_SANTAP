@@ -6,6 +6,7 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Models\FoodListing;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\OrderCancellationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,7 +15,7 @@ use Illuminate\View\View;
 class OrderController extends Controller
 {
     /**
-     * Tampilkan katalog penawaran Special Discount yang tersedia.
+     * Tampilkan katalog Special Discount yang tersedia.
      */
     public function catalog(): View
     {
@@ -61,7 +62,6 @@ class OrderController extends Controller
             'Penawaran Special Discount tidak tersedia.'
         );
 
-        // Memuat profil vendor untuk mengecek ketersediaan delivery.
         $foodListing->load('user.vendorProfile');
 
         return view('orders.create', compact('foodListing'));
@@ -96,12 +96,10 @@ class OrderController extends Controller
             $validated,
             $pickupMethod
         ) {
-            /** @var FoodListing|null $lockedListing */
             $lockedListing = FoodListing::whereKey($listingId)
                 ->lockForUpdate()
                 ->first();
 
-            // Pastikan makanan masih tersedia.
             if (
                 ! $lockedListing
                 || $lockedListing->mechanism !== 'special_discount'
@@ -113,7 +111,6 @@ class OrderController extends Controller
                 ]);
             }
 
-            // Pastikan vendor menyediakan layanan delivery.
             if ($pickupMethod === 'delivery') {
                 $lockedListing->load('user.vendorProfile');
 
@@ -128,7 +125,6 @@ class OrderController extends Controller
                 }
             }
 
-            // Periksa stok sebelum mengurangi jumlah yang tersedia.
             if ($lockedListing->available_quantity < $quantity) {
                 throw ValidationException::withMessages([
                     'quantity' => "Stok makanan tidak mencukupi. Sisa stok tersedia: {$lockedListing->available_quantity} porsi.",
@@ -138,11 +134,9 @@ class OrderController extends Controller
             $unitPrice = (float) $lockedListing->price;
             $subtotal = round($unitPrice * $quantity, 2);
 
-            // Kurangi stok makanan.
             $lockedListing->available_quantity -= $quantity;
             $lockedListing->save();
 
-            // Simpan pesanan beserta metode penerimaan.
             $newOrder = Order::create([
                 'order_code' => Order::generateOrderCode(),
                 'user_id' => $request->user()->id,
@@ -152,9 +146,16 @@ class OrderController extends Controller
                 'payment_status' => 'unpaid',
                 'pickup_method' => $pickupMethod,
                 'notes' => $validated['notes'] ?? null,
+
+                'delivery_address' => $pickupMethod === 'delivery'
+                    ? $validated['delivery_address']
+                    : null,
+
+                'delivery_fee_status' => $pickupMethod === 'delivery'
+                    ? 'pending'
+                    : null,
             ]);
 
-            // Simpan detail pesanan.
             OrderItem::create([
                 'order_id' => $newOrder->id,
                 'food_listing_id' => $lockedListing->id,
@@ -172,14 +173,95 @@ class OrderController extends Controller
     }
 
     /**
-     * Tampilkan detail pesanan untuk customer pemilik pesanan.
+     * Tampilkan detail pesanan milik customer.
      */
     public function show(Order $order): View
     {
-        abort_unless($order->user_id === auth()->id(), 403);
+        $this->authorizeCustomer($order);
 
         $order->load(['vendor', 'items.foodListing']);
 
         return view('orders.show', compact('order'));
+    }
+
+    /**
+     * PBI-26: Customer menyetujui estimasi ongkir.
+     */
+    public function approveDeliveryFee(Order $order): RedirectResponse
+    {
+        $this->authorizeCustomer($order);
+
+        $result = DB::transaction(function () use ($order): string {
+            $lockedOrder = Order::query()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedOrder) {
+                return 'not_found';
+            }
+
+            if (
+                $lockedOrder->pickup_method !== 'delivery'
+                || $lockedOrder->delivery_fee_status !== 'awaiting_approval'
+                || $lockedOrder->payment_status !== 'unpaid'
+                || $lockedOrder->order_status !== 'pending'
+            ) {
+                return 'invalid_status';
+            }
+
+            $lockedOrder->delivery_fee_status = 'approved';
+            $lockedOrder->save();
+
+            return 'success';
+        });
+
+        if ($result !== 'success') {
+            return redirect()
+                ->route('orders.show', $order)
+                ->with('error', 'Estimasi ongkir tidak dapat disetujui karena status pesanan sudah berubah.');
+        }
+
+        return redirect()
+            ->route('orders.show', $order)
+            ->with('success', 'Ongkos kirim berhasil disetujui. Vendor sekarang dapat mengonfirmasi pesanan.');
+    }
+
+    /**
+     * PBI-26: Customer menolak estimasi ongkir.
+     * Pembatalan dan pengembalian stok ditangani oleh service.
+     */
+    public function rejectDeliveryFee(
+        Order $order,
+        OrderCancellationService $cancellationService
+    ): RedirectResponse {
+        $this->authorizeCustomer($order);
+
+        $result = $cancellationService->rejectDeliveryFee($order);
+
+        if ($result !== OrderCancellationService::RESULT_CANCELLED) {
+            $message = $result === OrderCancellationService::RESULT_ALREADY_PAID
+                ? 'Pesanan sudah dibayar sehingga ongkir tidak dapat ditolak.'
+                : 'Pesanan tidak dapat dibatalkan melalui penolakan ongkir karena statusnya sudah berubah.';
+
+            return redirect()
+                ->route('orders.show', $order)
+                ->with('error', $message);
+        }
+
+        return redirect()
+            ->route('orders.show', $order)
+            ->with('success', 'Ongkos kirim ditolak. Pesanan dibatalkan dan stok makanan telah dikembalikan.');
+    }
+
+    /**
+     * Pastikan customer hanya dapat mengakses pesanan miliknya.
+     */
+    private function authorizeCustomer(Order $order): void
+    {
+        abort_unless(
+            (int) $order->user_id === (int) auth()->id(),
+            403
+        );
     }
 }

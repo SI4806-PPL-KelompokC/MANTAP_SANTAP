@@ -6,10 +6,6 @@ use App\Models\FoodListing;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Pemilik tunggal transisi penolakan/pembatalan order sebelum pembayaran terverifikasi
- * dan pengembalian stok secara atomik agar tidak terjadi double-restock (DEC-019).
- */
 class OrderCancellationService
 {
     public const RESULT_CANCELLED = 'cancelled';
@@ -19,18 +15,17 @@ class OrderCancellationService
     public const RESULT_INVALID_STATUS = 'invalid_status';
 
     /**
-     * Batalkan pesanan yang belum terverifikasi pembayarannya dan kembalikan stok item tepat satu kali.
+     * Membatalkan pesanan sebelum pembayaran dan mengembalikan stok.
      */
     public function cancelBeforePayment(Order $order): string
     {
         return DB::transaction(function () use ($order): string {
-            /** @var Order|null $lockedOrder */
             $lockedOrder = Order::query()
                 ->whereKey($order->id)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $lockedOrder || ! in_array($lockedOrder->order_status, ['pending', 'confirmed'], true)) {
+            if (! $lockedOrder) {
                 return self::RESULT_INVALID_STATUS;
             }
 
@@ -38,36 +33,88 @@ class OrderCancellationService
                 return self::RESULT_ALREADY_PAID;
             }
 
-            $lockedOrder->order_status = 'cancelled';
-            $lockedOrder->save();
-
-            $quantitiesByListing = $lockedOrder->orderItems()
-                ->orderBy('food_listing_id')
-                ->get()
-                ->groupBy('food_listing_id')
-                ->map(fn ($items) => (int) $items->sum('quantity'));
-
-            foreach ($quantitiesByListing as $listingId => $quantity) {
-                if ($quantity <= 0) {
-                    continue;
-                }
-
-                /** @var FoodListing|null $lockedListing */
-                $lockedListing = FoodListing::query()
-                    ->whereKey($listingId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $lockedListing) {
-                    continue;
-                }
-
-                // Kembalikan stok tereservasi tanpa mengaktifkan ulang listing yang dibatalkan/tidak layak (DEC-017/DEC-019).
-                $lockedListing->available_quantity += $quantity;
-                $lockedListing->save();
+            if (! in_array($lockedOrder->order_status, ['pending', 'confirmed'], true)) {
+                return self::RESULT_INVALID_STATUS;
             }
+
+            return $this->cancelLockedOrder($lockedOrder);
+        });
+    }
+
+    /**
+     * PBI-26: Menolak estimasi ongkir, membatalkan pesanan,
+     * dan mengembalikan stok dalam satu transaksi.
+     */
+    public function rejectDeliveryFee(Order $order): string
+    {
+        return DB::transaction(function () use ($order): string {
+            $lockedOrder = Order::query()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedOrder) {
+                return self::RESULT_INVALID_STATUS;
+            }
+
+            if ($lockedOrder->payment_status === 'paid') {
+                return self::RESULT_ALREADY_PAID;
+            }
+
+            if (
+                $lockedOrder->pickup_method !== 'delivery'
+                || $lockedOrder->delivery_fee_status !== 'awaiting_approval'
+                || $lockedOrder->order_status !== 'pending'
+            ) {
+                return self::RESULT_INVALID_STATUS;
+            }
+
+            $result = $this->cancelLockedOrder($lockedOrder);
+
+            if ($result !== self::RESULT_CANCELLED) {
+                return $result;
+            }
+
+            $lockedOrder->delivery_fee_status = 'rejected';
+            $lockedOrder->save();
 
             return self::RESULT_CANCELLED;
         });
+    }
+
+    /**
+     * Membatalkan order yang sudah dikunci dan mengembalikan stok.
+     * Method ini hanya dipanggil dari dalam transaksi.
+     */
+    private function cancelLockedOrder(Order $lockedOrder): string
+    {
+        $lockedOrder->order_status = 'cancelled';
+        $lockedOrder->save();
+
+        $quantitiesByListing = $lockedOrder->orderItems()
+            ->orderBy('food_listing_id')
+            ->get()
+            ->groupBy('food_listing_id')
+            ->map(fn ($items) => (int) $items->sum('quantity'));
+
+        foreach ($quantitiesByListing as $listingId => $quantity) {
+            if ($quantity <= 0) {
+                continue;
+            }
+
+            $lockedListing = FoodListing::query()
+                ->whereKey($listingId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedListing) {
+                continue;
+            }
+
+            $lockedListing->available_quantity += $quantity;
+            $lockedListing->save();
+        }
+
+        return self::RESULT_CANCELLED;
     }
 }
