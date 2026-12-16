@@ -20,30 +20,7 @@
             </div>
         </div>
         @if(auth()->user()->role === 'admin')
-            <section class="mb-4" aria-labelledby="admin-activity-heading" dusk="admin-activity">
-                <h2 class="h5 fw-bold" id="admin-activity-heading">Ringkasan aktivitas</h2>
-                <p class="small text-secondary">Seluruh periode. Total mencakup semua status, termasuk dibatalkan. Angka menunjukkan jumlah catatan, bukan transaksi berhasil atau jumlah porsi.</p>
-                @if($adminActivity === null)
-                    <div class="alert alert-danger" role="alert" dusk="admin-activity-error">
-                        Ringkasan aktivitas gagal dimuat. Silakan coba lagi.
-                        <a class="alert-link" href="{{ route('dashboard') }}">Coba lagi</a>
-                    </div>
-                @else
-                    <div class="row g-3" dusk="admin-activity-metrics">
-                        @foreach(['orders' => 'Total Pesanan', 'claims' => 'Total Klaim Donasi', 'pending' => 'Pengajuan Menunggu Validasi', 'listings' => 'Total Makanan Terdaftar'] as $key => $label)
-                            <div class="col-12 col-sm-6 col-lg-3">
-                                <div class="card dashboard-stat h-100"><div class="card-body">
-                                    <h3 class="small text-secondary mb-2">{{ $label }}</h3>
-                                    <p class="h3 fw-bold mb-0" dusk="dashboard-count-{{ $key }}">{{ $adminActivity[$key] }}</p>
-                                </div></div>
-                            </div>
-                        @endforeach
-                    </div>
-                    @if($adminActivity['orders'] === 0 && $adminActivity['claims'] === 0 && $adminActivity['listings'] === 0)
-                        <p class="text-secondary mt-3 mb-0" dusk="admin-activity-empty">Belum ada aktivitas pesanan, klaim donasi, atau makanan terdaftar.</p>
-                    @endif
-                @endif
-            </section>
+            @include('admin.reports._activity')
         @else
         <div class="row g-3 mb-4">
             @foreach(['total' => 'Seluruh makanan', 'pending' => 'Menunggu validasi', 'active' => 'Status aktif', 'rejected' => 'Ditolak Admin'] as $key => $label)
@@ -65,6 +42,9 @@
         <div class="card">
             <div class="card-body">
                 <h2 class="h5 fw-bold mb-3">{{ auth()->user()->role === 'admin' ? 'Pengajuan terbaru yang menunggu validasi' : 'Makanan terbaru Anda' }}</h2>
+                @if(auth()->user()->role === 'admin')
+                    <p class="small text-secondary" dusk="admin-global-queue">Antrean validasi — seluruh periode. Lima pengajuan terbaru, tanpa filter laporan.</p>
+                @endif
                 @forelse($recentListings as $listing)
                     <div class="d-flex flex-column flex-sm-row justify-content-between gap-2 py-3 @unless($loop->last) border-bottom @endunless" dusk="dashboard-food-{{ $listing->id }}">
                         <div>
