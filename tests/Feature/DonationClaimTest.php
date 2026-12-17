@@ -403,6 +403,31 @@ class DonationClaimTest extends TestCase
         $this->assertDatabaseCount('donation_claims', 1);
     }
 
+    public function test_picked_up_and_distributed_claims_remain_active_for_duplicate_protection(): void
+    {
+        foreach (['picked_up', 'distributed'] as $status) {
+            $relawan = User::factory()->create(['role' => 'relawan']);
+            $food = FoodListing::factory()->approved()->create([
+                'mechanism' => 'donation',
+                'available_quantity' => 10,
+                'status' => 'active',
+            ]);
+            DonationClaim::factory()->create([
+                'user_id' => $relawan->id,
+                'food_listing_id' => $food->id,
+                'quantity' => 2,
+                'status' => $status,
+            ]);
+
+            $this->actingAs($relawan)
+                ->post(route('donation-claims.store', $food), ['quantity' => 1])
+                ->assertSessionHasErrors('quantity');
+
+            $this->assertDatabaseCount('donation_claims', $status === 'picked_up' ? 1 : 2);
+            $this->assertSame(10, $food->fresh()->available_quantity);
+        }
+    }
+
     public function test_relawan_can_view_comprehensive_claim_details_including_location_and_schedule(): void
     {
         $vendor = User::factory()->create([

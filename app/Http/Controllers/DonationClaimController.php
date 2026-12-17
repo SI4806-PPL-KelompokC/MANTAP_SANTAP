@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDonationClaimRequest;
+use App\Http\Requests\StoreDonationDistributionRequest;
 use App\Models\DonationClaim;
 use App\Models\FoodListing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -48,7 +50,7 @@ class DonationClaimController extends Controller
 
         $existingClaim = DonationClaim::where('food_listing_id', $foodListing->id)
             ->where('user_id', auth()->id())
-            ->where('status', 'claimed')
+            ->whereIn('status', DonationClaim::ACTIVE_STATUSES)
             ->first();
 
         return view('donations.show', compact('foodListing', 'existingClaim'));
@@ -70,7 +72,7 @@ class DonationClaimController extends Controller
             // Mencegah klaim ganda oleh relawan yang sama pada makanan yang sama
             $alreadyClaimed = DonationClaim::where('food_listing_id', $lockedListing->id)
                 ->where('user_id', $request->user()->id)
-                ->where('status', 'claimed')
+                ->whereIn('status', DonationClaim::ACTIVE_STATUSES)
                 ->lockForUpdate()
                 ->exists();
 
@@ -98,9 +100,16 @@ class DonationClaimController extends Controller
                 ]);
             }
 
+            $lockedListing->loadMissing('user');
+
             $donationClaim = DonationClaim::create([
                 'food_listing_id' => $lockedListing->id,
                 'user_id' => $request->user()->id,
+                'vendor_name_snapshot' => $lockedListing->user?->name,
+                'food_name_snapshot' => $lockedListing->name,
+                'pickup_location_snapshot' => $lockedListing->pickup_location,
+                'pickup_time_start_snapshot' => $lockedListing->pickup_time_start,
+                'pickup_time_end_snapshot' => $lockedListing->pickup_time_end,
                 'quantity' => $requestedQuantity,
                 'status' => 'claimed',
                 'pickup_notes' => $validated['pickup_notes'] ?? null,
@@ -180,6 +189,62 @@ class DonationClaimController extends Controller
                 'message' => 'Pengambilan makanan donasi berhasil dikonfirmasi.',
             ];
         });
+
+        return redirect()
+            ->route('donation-claims.show', $donationClaim)
+            ->with($result['updated'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
+     * Menyimpan catatan dan foto bukti penyaluran donasi oleh relawan pemilik klaim (PBI-29).
+     * Transisi sah: picked_up -> distributed, tanpa mengubah stok food_listings (DEC-022).
+     */
+    public function distribute(StoreDonationDistributionRequest $request, DonationClaim $donationClaim): RedirectResponse
+    {
+        abort_unless($donationClaim->user_id === $request->user()->id, 403);
+
+        $validated = $request->validated();
+        $storedPhotoPath = null;
+
+        try {
+            $result = DB::transaction(function () use ($donationClaim, $request, $validated, &$storedPhotoPath) {
+                $lockedClaim = DonationClaim::whereKey($donationClaim->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_unless($lockedClaim->user_id === $request->user()->id, 403);
+
+                if ($lockedClaim->status !== 'picked_up') {
+                    $message = match ($lockedClaim->status) {
+                        'claimed' => 'Harap konfirmasi pengambilan makanan terlebih dahulu sebelum menambahkan bukti penyaluran.',
+                        'distributed', 'completed' => 'Catatan dan bukti penyaluran untuk klaim ini sudah pernah dikirim.',
+                        'cancelled' => 'Klaim donasi yang telah dibatalkan tidak dapat didokumentasikan penyalurannya.',
+                        default => 'Status klaim donasi tidak valid untuk dokumentasi penyaluran.',
+                    };
+
+                    return ['updated' => false, 'message' => $message];
+                }
+
+                $storedPhotoPath = $request->file('proof_photo')->store('donation-proofs', 'public');
+
+                $lockedClaim->status = 'distributed';
+                $lockedClaim->distribution_notes = trim((string) $validated['distribution_notes']);
+                $lockedClaim->proof_photo = $storedPhotoPath;
+                $lockedClaim->distributed_at = now();
+                $lockedClaim->save();
+
+                return [
+                    'updated' => true,
+                    'message' => 'Catatan dan bukti penyaluran donasi berhasil disimpan.',
+                ];
+            });
+        } catch (\Throwable $e) {
+            if ($storedPhotoPath) {
+                Storage::disk('public')->delete($storedPhotoPath);
+            }
+
+            throw $e;
+        }
 
         return redirect()
             ->route('donation-claims.show', $donationClaim)

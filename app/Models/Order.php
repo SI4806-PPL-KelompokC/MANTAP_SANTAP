@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -64,25 +65,37 @@ class Order extends Model
         'order_code',
         'user_id',
         'vendor_id',
+        'vendor_name_snapshot',
         'total_price',
         'order_status',
         'payment_status',
         'pickup_method',
         'notes',
+
+        // PBI-25/26 — Delivery (Gladys)
         'delivery_address',
         'delivery_distance_km',
         'delivery_rate_per_km',
         'delivery_fee',
         'delivery_fee_status',
+
+        // PBI-23 — Payment Method (Michael)
+        'payment_method_id',
+        'payment_marked_at',
     ];
 
     protected function casts(): array
     {
         return [
             'total_price' => 'decimal:2',
+
+            // PBI-25/26 — Delivery
             'delivery_distance_km' => 'decimal:2',
             'delivery_rate_per_km' => 'integer',
             'delivery_fee' => 'integer',
+
+            // PBI-23 — Payment
+            'payment_marked_at' => 'datetime',
         ];
     }
 
@@ -123,7 +136,8 @@ class Order extends Model
     }
 
     /**
-     * Pesanan delivery hanya bisa dikonfirmasi setelah ongkir disetujui customer.
+     * Pesanan delivery hanya bisa dikonfirmasi setelah
+     * ongkir disetujui Customer.
      */
     public function canBeConfirmed(): bool
     {
@@ -139,7 +153,8 @@ class Order extends Model
     }
 
     /**
-     * Pesanan hanya bisa diselesaikan setelah dikonfirmasi dan dibayar.
+     * Pesanan hanya bisa diselesaikan setelah
+     * dikonfirmasi dan dibayar.
      */
     public function canBeCompleted(): bool
     {
@@ -168,5 +183,30 @@ class Order extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Relasi metode pembayaran pilihan Customer.
+     * PBI-23 — Michael.
+     */
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
+    }
+
+    /**
+     * Customer baru boleh memilih/menandai metode pembayaran
+     * setelah Vendor menerima pesanan (DEC-019)
+     * dan pembayaran belum ditandai sebelumnya.
+     *
+     * payment_status tetap 'unpaid'.
+     * Hanya verifikasi Vendor (PBI-24) yang
+     * mengubah payment_status menjadi 'paid'.
+     */
+    public function canSelectPaymentMethod(): bool
+    {
+        return $this->order_status === 'confirmed'
+            && $this->payment_status === 'unpaid'
+            && $this->payment_marked_at === null;
     }
 }

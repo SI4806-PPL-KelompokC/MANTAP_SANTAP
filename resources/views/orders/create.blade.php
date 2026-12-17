@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 @section('title', 'Pesan Makanan Special Discount')
 
@@ -325,7 +326,9 @@
                     <div class="p-3 rounded-3 bg-warning-subtle text-warning-emphasis small mb-4">
                         <div class="fw-bold mb-1">&#x1F4B3; Pembayaran Langsung ke Vendor</div>
                         <div>
-                            Pembayaran dilakukan langsung kepada mitra vendor (Tunai / QRIS / Transfer sesuai ketersediaan gerai). Jika memilih delivery, ongkir akan diinformasikan oleh vendor dan harus disetujui terlebih dahulu sebelum pembayaran.
+                            Pembayaran dilakukan langsung kepada Vendor melalui QRIS atau transfer sesuai metode yang tersedia, tanpa pemrosesan dana oleh SANTAP.
+                            Anda dapat memilih metode pembayaran setelah Vendor mengonfirmasi pesanan.
+                            Jika memilih delivery, Vendor akan memberikan estimasi ongkir yang harus Anda setujui terlebih dahulu sebelum pesanan dikonfirmasi dan pembayaran dilakukan.
                         </div>
                     </div>
 
