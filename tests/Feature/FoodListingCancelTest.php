@@ -26,6 +26,7 @@ class FoodListingCancelTest extends TestCase
         $listing = FoodListing::factory()->create();
 
         $this->patch(route('food-listings.cancel', $listing))->assertRedirect(route('login'));
+
         $this->assertSame('pending', $listing->fresh()->status);
     }
 
@@ -35,7 +36,10 @@ class FoodListingCancelTest extends TestCase
 
         foreach (['customer', 'relawan', 'admin'] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            $this->actingAs($user)->patch(route('food-listings.cancel', $listing))->assertForbidden();
+
+            $this->actingAs($user)
+                ->patch(route('food-listings.cancel', $listing))
+                ->assertForbidden();
         }
 
         $this->assertSame('active', $listing->fresh()->status);
@@ -46,7 +50,9 @@ class FoodListingCancelTest extends TestCase
         $vendor = $this->vendor();
         $other = FoodListing::factory()->approved()->create();
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $other))->assertForbidden();
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $other))
+            ->assertForbidden();
 
         $this->assertSame('active', $other->fresh()->status);
     }
@@ -54,16 +60,25 @@ class FoodListingCancelTest extends TestCase
     public function test_cancel_route_does_not_accept_get(): void
     {
         $vendor = $this->vendor();
-        $listing = FoodListing::factory()->create(['user_id' => $vendor->id]);
 
-        $this->actingAs($vendor)->get(route('food-listings.cancel', $listing))->assertStatus(405);
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+        ]);
+
+        $this->actingAs($vendor)
+            ->get(route('food-listings.cancel', $listing))
+            ->assertStatus(405);
+
         $this->assertSame('pending', $listing->fresh()->status);
     }
 
     public function test_vendor_can_cancel_pending_listing(): void
     {
         $vendor = $this->vendor();
-        $listing = FoodListing::factory()->create(['user_id' => $vendor->id]);
+
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+        ]);
 
         $this->actingAs($vendor)
             ->patch(route('food-listings.cancel', $listing))
@@ -76,11 +91,22 @@ class FoodListingCancelTest extends TestCase
     public function test_vendor_can_cancel_active_donation_and_special_discount(): void
     {
         $vendor = $this->vendor();
-        $donation = FoodListing::factory()->approved()->create(['user_id' => $vendor->id]);
-        $discount = FoodListing::factory()->specialDiscount()->approved()->create(['user_id' => $vendor->id]);
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $donation))->assertSessionHas('success');
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $discount))->assertSessionHas('success');
+        $donation = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+        ]);
+
+        $discount = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+        ]);
+
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $donation))
+            ->assertSessionHas('success');
+
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $discount))
+            ->assertSessionHas('success');
 
         $this->assertSame('cancelled', $donation->fresh()->status);
         $this->assertSame('cancelled', $discount->fresh()->status);
@@ -89,15 +115,18 @@ class FoodListingCancelTest extends TestCase
     public function test_cancel_only_changes_status(): void
     {
         $vendor = $this->vendor();
+
         $listing = FoodListing::factory()->approved()->create([
             'user_id' => $vendor->id,
             'initial_quantity' => 10,
             'available_quantity' => 4,
         ]);
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $listing));
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $listing));
 
         $listing->refresh();
+
         $this->assertSame('cancelled', $listing->status);
         $this->assertSame('approved', $listing->approval_status);
         $this->assertSame(10, $listing->initial_quantity);
@@ -109,7 +138,10 @@ class FoodListingCancelTest extends TestCase
         $vendor = $this->vendor();
 
         foreach (['completed', 'cancelled'] as $status) {
-            $listing = FoodListing::factory()->approved()->create(['user_id' => $vendor->id, 'status' => $status]);
+            $listing = FoodListing::factory()->approved()->create([
+                'user_id' => $vendor->id,
+                'status' => $status,
+            ]);
 
             $this->actingAs($vendor)
                 ->patch(route('food-listings.cancel', $listing))
@@ -123,27 +155,49 @@ class FoodListingCancelTest extends TestCase
     public function test_cancelled_listing_cannot_be_edited(): void
     {
         $vendor = $this->vendor();
-        $listing = FoodListing::factory()->create(['user_id' => $vendor->id]);
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $listing));
+        $listing = FoodListing::factory()->create([
+            'user_id' => $vendor->id,
+        ]);
 
-        $this->actingAs($vendor)->get(route('food-listings.edit', $listing))
-            ->assertRedirect(route('food-listings.index'))->assertSessionHas('error');
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $listing));
+
+        $this->actingAs($vendor)
+            ->get(route('food-listings.edit', $listing))
+            ->assertRedirect(route('food-listings.index'))
+            ->assertSessionHas('error');
     }
 
     public function test_cancelled_donation_disappears_and_cannot_be_claimed(): void
     {
         $vendor = $this->vendor();
         $relawan = User::factory()->create(['role' => 'relawan']);
-        $listing = FoodListing::factory()->approved()->create(['user_id' => $vendor->id, 'name' => 'Donasi Batal']);
 
-        $this->actingAs($relawan)->get(route('donations.index'))->assertSee('Donasi Batal');
+        $listing = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Donasi Batal',
+        ]);
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $listing));
+        $this->actingAs($relawan)
+            ->get(route('donations.index'))
+            ->assertSee('Donasi Batal');
 
-        $this->actingAs($relawan)->get(route('donations.index'))->assertDontSee('Donasi Batal');
-        $this->actingAs($relawan)->get(route('donations.show', $listing))->assertNotFound();
-        $this->actingAs($relawan)->post(route('donation-claims.store', $listing), ['quantity' => 1])
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $listing));
+
+        $this->actingAs($relawan)
+            ->get(route('donations.index'))
+            ->assertDontSee('Donasi Batal');
+
+        $this->actingAs($relawan)
+            ->get(route('donations.show', $listing))
+            ->assertNotFound();
+
+        $this->actingAs($relawan)
+            ->post(route('donation-claims.store', $listing), [
+                'quantity' => 1,
+            ])
             ->assertSessionHasErrors('quantity');
 
         $this->assertSame(0, DonationClaim::count());
@@ -154,14 +208,28 @@ class FoodListingCancelTest extends TestCase
     {
         $vendor = $this->vendor();
         $customer = User::factory()->create(['role' => 'customer']);
-        $listing = FoodListing::factory()->specialDiscount()->approved()->create(['user_id' => $vendor->id, 'name' => 'Diskon Batal']);
 
-        $this->actingAs($customer)->get(route('orders.catalog'))->assertSee('Diskon Batal');
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Diskon Batal',
+        ]);
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $listing));
+        $this->actingAs($customer)
+            ->get(route('orders.catalog'))
+            ->assertSee('Diskon Batal');
 
-        $this->actingAs($customer)->get(route('orders.catalog'))->assertDontSee('Diskon Batal');
-        $this->actingAs($customer)->post(route('orders.store', $listing), ['quantity' => 1])
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $listing));
+
+        $this->actingAs($customer)
+            ->get(route('orders.catalog'))
+            ->assertDontSee('Diskon Batal');
+
+        $this->actingAs($customer)
+            ->post(route('orders.store', $listing), [
+                'quantity' => 1,
+                'pickup_method' => 'pickup',
+            ])
             ->assertSessionHasErrors('quantity');
 
         $this->assertSame(0, Order::count());
@@ -171,10 +239,18 @@ class FoodListingCancelTest extends TestCase
     public function test_existing_claim_is_not_modified_by_cancellation(): void
     {
         $vendor = $this->vendor();
-        $listing = FoodListing::factory()->approved()->create(['user_id' => $vendor->id]);
-        $claim = DonationClaim::factory()->create(['food_listing_id' => $listing->id, 'quantity' => 3]);
 
-        $this->actingAs($vendor)->patch(route('food-listings.cancel', $listing));
+        $listing = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+        ]);
+
+        $claim = DonationClaim::factory()->create([
+            'food_listing_id' => $listing->id,
+            'quantity' => 3,
+        ]);
+
+        $this->actingAs($vendor)
+            ->patch(route('food-listings.cancel', $listing));
 
         $this->assertSame('claimed', $claim->fresh()->status);
         $this->assertSame(3, $claim->fresh()->quantity);
@@ -183,11 +259,24 @@ class FoodListingCancelTest extends TestCase
     public function test_index_shows_cancel_button_only_for_cancellable_listings(): void
     {
         $vendor = $this->vendor();
-        $active = FoodListing::factory()->approved()->create(['user_id' => $vendor->id]);
-        $done = FoodListing::factory()->approved()->create(['user_id' => $vendor->id, 'status' => 'completed']);
-        $cancelled = FoodListing::factory()->approved()->create(['user_id' => $vendor->id, 'status' => 'cancelled']);
 
-        $response = $this->actingAs($vendor)->get(route('food-listings.index'))->assertOk();
+        $active = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+        ]);
+
+        $done = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+            'status' => 'completed',
+        ]);
+
+        $cancelled = FoodListing::factory()->approved()->create([
+            'user_id' => $vendor->id,
+            'status' => 'cancelled',
+        ]);
+
+        $response = $this->actingAs($vendor)
+            ->get(route('food-listings.index'))
+            ->assertOk();
 
         $response->assertSee('cancel-food-'.$active->id, false);
         $response->assertDontSee('cancel-food-'.$done->id, false);

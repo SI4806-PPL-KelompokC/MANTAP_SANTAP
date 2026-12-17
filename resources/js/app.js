@@ -70,3 +70,16 @@ window.addEventListener('pageshow', () => {
 
 // Expose completion of shared UI setup for browser diagnostics.
 document.documentElement.dataset.santapUiReady = 'true';
+
+// Require a delivery rate only when the vendor enables delivery.
+const deliveryCheckbox = document.getElementById('offers_delivery');
+const deliveryRateInput = document.getElementById('delivery_rate_per_km');
+
+if (deliveryCheckbox && deliveryRateInput) {
+    const updateDeliveryRateRequirement = () => {
+        deliveryRateInput.required = deliveryCheckbox.checked;
+    };
+
+    deliveryCheckbox.addEventListener('change', updateDeliveryRateRequirement);
+    updateDeliveryRateRequirement();
+}

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,15 +18,17 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    public const PUBLIC_ROLES = ['vendor', 'customer', 'relawan'];
+    public const PUBLIC_ROLES = [
+        'vendor',
+        'customer',
+        'relawan',
+    ];
 
-    public const ROLES = [...self::PUBLIC_ROLES, 'admin'];
+    public const ROLES = [
+        ...self::PUBLIC_ROLES,
+        'admin',
+    ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -41,14 +42,24 @@ class User extends Authenticatable
         return $this->hasOne(VendorProfile::class);
     }
 
+    public function paymentMethods(): HasMany
+    {
+        return $this->hasMany(PaymentMethod::class, 'vendor_id');
+    }
+
     public function missingProfileFields(): array
     {
-        $requiredFields = ['name' => 'Nama', 'email' => 'Email'];
+        $requiredFields = [
+            'name' => 'Nama',
+            'email' => 'Email',
+        ];
+
         if (in_array($this->role, self::PUBLIC_ROLES, true)) {
             $requiredFields['phone_number'] = 'Nomor telepon';
         }
 
         $missing = [];
+
         foreach ($requiredFields as $field => $label) {
             if (blank($this->getAttribute($field))) {
                 $missing[$field] = $label;
@@ -61,7 +72,11 @@ class User extends Authenticatable
 
         if ($this->role === 'vendor') {
             $profile = $this->vendorProfile;
-            foreach (['vendor_name' => 'Nama usaha', 'vendor_address' => 'Alamat usaha'] as $field => $label) {
+
+            foreach ([
+                'vendor_name' => 'Nama usaha',
+                'vendor_address' => 'Alamat usaha',
+            ] as $field => $label) {
                 if (blank($profile?->getAttribute($field))) {
                     $missing[$field] = $label;
                 }
