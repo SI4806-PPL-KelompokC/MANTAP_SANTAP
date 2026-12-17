@@ -15,6 +15,7 @@
                     <form method="POST" action="{{ route('profile.update') }}" dusk="profile-edit-form">
                         @csrf
                         @method('PATCH')
+
                         <div class="mb-3">
                             <label class="form-label" for="name">Nama</label>
                             <input class="form-control @error('name') is-invalid @enderror" id="name" name="name"
@@ -24,15 +25,18 @@
                                 <div id="name-error" class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label" for="email">Email</label>
                             <input class="form-control" id="email" type="email" value="{{ $user->email }}" readonly aria-describedby="account-fields-help">
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label" for="role">Role</label>
                             <input class="form-control" id="role" value="{{ ucfirst($user->role) }}" readonly aria-describedby="account-fields-help">
                             <div id="account-fields-help" class="form-text">Email dan role hanya dapat dilihat pada halaman ini.</div>
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label" for="phone_number">Nomor telepon <span class="text-body-secondary">{{ $user->role === 'admin' ? '(opsional)' : '(diperlukan untuk profil lengkap)' }}</span></label>
                             <input class="form-control @error('phone_number') is-invalid @enderror" id="phone_number" name="phone_number"
@@ -42,6 +46,7 @@
                                 <div id="phone-error" class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
+
                         <div class="mb-4">
                             <label class="form-label" for="address">Alamat <span class="text-body-secondary">(opsional)</span></label>
                             <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address"
@@ -57,9 +62,12 @@
                                 $vendorName = old('vendor_name', $user->vendorProfile?->vendor_name);
                                 $vendorAddress = old('vendor_address', $user->vendorProfile?->vendor_address);
                                 $offersDelivery = old('offers_delivery', $user->vendorProfile?->offers_delivery ?? false);
+                                $deliveryRate = old('delivery_rate_per_km', $user->vendorProfile?->delivery_rate_per_km);
                             @endphp
+
                             <h2 class="h5">Informasi usaha</h2>
                             <p class="text-body-secondary">Nama dan alamat usaha diperlukan untuk profil Vendor yang lengkap.</p>
+
                             <div class="mb-3">
                                 <label class="form-label" for="vendor_name">Nama usaha</label>
                                 <input class="form-control @error('vendor_name') is-invalid @enderror" id="vendor_name" name="vendor_name"
@@ -69,6 +77,7 @@
                                     <div id="vendor-name-error" class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
+
                             <div class="mb-4">
                                 <label class="form-label" for="vendor_address">Alamat usaha</label>
                                 <textarea class="form-control @error('vendor_address') is-invalid @enderror" id="vendor_address" name="vendor_address"
@@ -78,7 +87,7 @@
                                 @enderror
                             </div>
 
-                            <div class="form-check mb-4">
+                            <div class="form-check mb-3">
                                 <input type="hidden" name="offers_delivery" value="0">
                                 <input class="form-check-input" type="checkbox" id="offers_delivery"
                                     name="offers_delivery" value="1"
@@ -87,10 +96,33 @@
                                     Menyediakan layanan delivery
                                 </label>
                                 <div class="form-text">
-                                    Aktifkan jika usaha Anda menyediakan layanan delivery. Pelanggan nantinya dapat memilih delivery saat checkout.
+                                    Aktifkan jika usaha Anda menyediakan layanan delivery.
                                 </div>
                                 @error('offers_delivery')
                                     <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label" for="delivery_rate_per_km">
+                                    Tarif delivery per kilometer (Rp)
+                                </label>
+                                <input
+                                    class="form-control @error('delivery_rate_per_km') is-invalid @enderror"
+                                    type="number"
+                                    id="delivery_rate_per_km"
+                                    name="delivery_rate_per_km"
+                                    value="{{ $deliveryRate }}"
+                                    min="1000"
+                                    max="10000"
+                                    step="500"
+                                    placeholder="Contoh: 3000"
+                                >
+                                <div class="form-text">
+                                    Minimum Rp1.000/km, maksimum Rp10.000/km, kelipatan Rp500.
+                                </div>
+                                @error('delivery_rate_per_km')
+                                    <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
                         @endif

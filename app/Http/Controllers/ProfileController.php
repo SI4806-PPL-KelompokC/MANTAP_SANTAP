@@ -27,10 +27,11 @@ class ProfileController extends Controller
     {
         $changes = $request->safe()->only(['name', 'phone_number', 'address']);
         $vendorChanges = $request->safe()->only([
-            'vendor_name',
-            'vendor_address',
-            'offers_delivery',
-        ]);
+        'vendor_name',
+        'vendor_address',
+        'offers_delivery',
+        'delivery_rate_per_km',
+    ]);
 
         try {
             DB::transaction(function () use ($request, $changes, $vendorChanges): void {
