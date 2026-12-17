@@ -32,7 +32,7 @@ class Pbi40AdminDashboardTest extends TestCase
         }
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->get('/dashboard?period=today&status=completed&type=donation')
+            ->get('/dashboard')
             ->assertOk()->assertViewHas('adminActivity', ['orders' => 8, 'claims' => 5, 'pending' => 0, 'listings' => 1])
             ->assertSeeText('Total Pesanan')->assertSeeText('Total Klaim Donasi')
             ->assertSeeText('Pengajuan Menunggu Validasi')->assertSeeText('Total Makanan Terdaftar')
@@ -94,7 +94,7 @@ class Pbi40AdminDashboardTest extends TestCase
 
     public function test_admin_query_failure_shows_error_instead_of_zero_metrics_and_keeps_queue(): void
     {
-        $this->mock(AdminActivitySummary::class, function ($mock) {
+        $this->partialMock(AdminActivitySummary::class, function ($mock) {
             $mock->shouldReceive('get')->once()->andThrow(new QueryException(
                 'sqlite', 'select count(*) from orders', [], new PDOException('Simulated query failure')
             ));

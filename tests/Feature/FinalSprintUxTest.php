@@ -24,8 +24,12 @@ class FinalSprintUxTest extends TestCase
     public function test_pickup_order_preserves_stock_price_and_initial_detail(?string $method): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
+
         $listing = FoodListing::factory()->approved()->specialDiscount()
-            ->create(['available_quantity' => 5, 'price' => 12500]);
+            ->create([
+                'available_quantity' => 5,
+                'price' => 12500,
+            ]);
 
         $payload = ['quantity' => 2];
 
@@ -60,6 +64,7 @@ class FinalSprintUxTest extends TestCase
             ->post(route('orders.store', $listing), [
                 'quantity' => 2,
                 'pickup_method' => 'delivery',
+                'delivery_address' => 'Jl. Contoh No. 10, Bandung',
             ])
             ->assertSessionHasErrors('pickup_method');
 
@@ -71,8 +76,12 @@ class FinalSprintUxTest extends TestCase
     public function test_customer_can_place_delivery_order_when_vendor_offers_delivery(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
+
         $listing = FoodListing::factory()->approved()->specialDiscount()
-            ->create(['available_quantity' => 5, 'price' => 12500]);
+            ->create([
+                'available_quantity' => 5,
+                'price' => 12500,
+            ]);
 
         $listing->user->vendorProfile()->create([
             'offers_delivery' => true,
@@ -82,6 +91,7 @@ class FinalSprintUxTest extends TestCase
             ->post(route('orders.store', $listing), [
                 'quantity' => 2,
                 'pickup_method' => 'delivery',
+                'delivery_address' => 'Jl. Contoh No. 10, Bandung',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
@@ -98,7 +108,9 @@ class FinalSprintUxTest extends TestCase
         $listing = FoodListing::factory()->approved()->specialDiscount()->create();
 
         $response = $this->actingAs(User::factory()->create(['role' => 'customer']))
-            ->withSession(['_old_input' => ['pickup_method' => 'delivery']])
+            ->withSession([
+                '_old_input' => ['pickup_method' => 'delivery'],
+            ])
             ->get(route('orders.create', $listing))
             ->assertOk();
 

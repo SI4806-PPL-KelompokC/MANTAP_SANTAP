@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 @section('title', 'Pesan Makanan Special Discount')
 
@@ -20,9 +21,9 @@
         $foodListing->user?->vendorProfile?->offers_delivery ?? false
     );
     $selectedMethod = old('pickup_method', 'pickup');
+    $deliveryAddress = old('delivery_address', '');
 @endphp
 
-<!-- Top Bar: Navigation Breadcrumbs & Trust Badge -->
 <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-4">
     <nav aria-label="Breadcrumb">
         <ol class="breadcrumb mb-0 small fw-medium">
@@ -46,10 +47,8 @@
     <input type="hidden" name="food_listing_id" value="{{ $foodListing->id }}">
 
     <div class="row g-4 align-items-start">
-        <!-- KOLOM KIRI -->
         <div class="col-lg-7 d-flex flex-column gap-4">
 
-            <!-- Section 1: Kartu Ringkasan Menu Surplus -->
             <div class="card rounded-4 shadow-sm border-0" dusk="food-listing-summary">
                 <div class="card-body p-4">
                     <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
@@ -171,7 +170,6 @@
                         </div>
                     </div>
 
-                    <!-- Food Safety Disclaimer -->
                     <div class="p-3 rounded-3 bg-success-subtle text-dark d-flex align-items-start gap-3 mt-3">
                         <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;">
                             <span>&#x2714;</span>
@@ -187,7 +185,6 @@
                 </div>
             </div>
 
-            <!-- Section 2: Metode Pengambilan Makanan -->
             <div class="card rounded-4 shadow-sm border-0">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -220,12 +217,34 @@
                         @enderror
                     </div>
 
+                    <div
+                        id="delivery-address-section"
+                        class="mb-3"
+                        @if ($selectedMethod !== 'delivery') hidden @endif
+                    >
+                        <label for="delivery_address" class="form-label fw-semibold">
+                            Alamat Pengiriman <span class="text-danger">*</span>
+                        </label>
+                        <textarea
+                            class="form-control @error('delivery_address') is-invalid @enderror"
+                            id="delivery_address"
+                            name="delivery_address"
+                            rows="3"
+                            maxlength="2000"
+                            placeholder="Masukkan alamat lengkap tujuan pengiriman"
+                            @if ($selectedMethod === 'delivery') required @endif
+                        >{{ is_string($deliveryAddress) ? $deliveryAddress : '' }}</textarea>
+                        <div class="form-text">
+                            Pastikan alamat lengkap dan mudah ditemukan oleh Vendor.
+                            Jarak maksimal layanan delivery adalah 10 km.
+                        </div>
+                        @error('delivery_address')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
                     <div class="d-flex flex-column gap-3">
-                        <!-- Pickup -->
-                        <div
-                            id="card-pickup-self"
-                            class="p-3 rounded-4 border border-primary bg-success-subtle"
-                        >
+                        <div id="card-pickup-self" class="p-3 rounded-4 border border-primary bg-success-subtle">
                             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
                                 <span class="fw-bold">Ambil Langsung di Lokasi (Self-Pickup)</span>
                                 <span class="badge bg-primary rounded-pill">Paling Ramah Emisi</span>
@@ -239,12 +258,13 @@
                             </div>
                         </div>
 
-                        <!-- Delivery -->
                         @if ($offersDelivery)
                             <div class="p-3 rounded-4 border">
                                 <div class="fw-bold mb-1">Delivery</div>
                                 <p class="small text-secondary mb-0">
                                     Vendor menyediakan layanan delivery untuk pesanan ini.
+                                    Ongkir akan dihitung setelah Vendor memperkirakan jarak pengiriman.
+                                    Customer harus menyetujui estimasi ongkir sebelum melakukan pembayaran.
                                 </p>
                             </div>
                         @else
@@ -256,12 +276,10 @@
                 </div>
             </div>
 
-            <!-- Section 3: Catatan untuk Mitra Vendor -->
             <div class="card rounded-4 shadow-sm border-0">
                 <div class="card-body p-4">
                     <span class="text-uppercase small fw-bold text-secondary">Personalisasi</span>
                     <h2 class="h5 fw-bold mb-3">Catatan untuk Mitra Vendor</h2>
-
                     <div>
                         <label for="notes" class="form-label fw-semibold">Catatan Pesanan (Opsional)</label>
                         <textarea
@@ -280,7 +298,6 @@
             </div>
         </div>
 
-        <!-- KOLOM KANAN: Sticky Summary Card -->
         <div class="col-lg-5 position-sticky" style="top: 1.5rem;">
             <div class="card rounded-4 shadow-sm border-0 mb-3">
                 <div class="card-body p-4">
@@ -310,8 +327,8 @@
                     <div class="p-3 rounded-4 bg-light mb-3">
                         <div class="d-flex justify-content-between align-items-baseline">
                             <div>
-                                <span class="small text-uppercase fw-bold text-secondary d-block">Estimasi Total Pembayaran</span>
-                                <span class="small text-secondary">Bayar langsung ke mitra vendor</span>
+                                <span class="small text-uppercase fw-bold text-secondary d-block">Subtotal Makanan</span>
+                                <span class="small text-secondary">Belum termasuk ongkos kirim</span>
                             </div>
                             <span class="fs-3 fw-bold text-primary" id="estimated-total" dusk="estimated-total">
                                 Rp {{ number_format($initialTotal, 0, ',', '.') }}
@@ -329,7 +346,9 @@
                     <div class="p-3 rounded-3 bg-warning-subtle text-warning-emphasis small mb-4">
                         <div class="fw-bold mb-1">&#x1F4B3; Pembayaran Langsung ke Vendor</div>
                         <div>
-                            Pembayaran dilakukan langsung kepada mitra vendor (QRIS / Transfer sesuai metode yang diatur Vendor) tanpa pemrosesan dana oleh sistem SANTAP. Anda dapat memilih metode pembayaran setelah Vendor mengonfirmasi pesanan.
+                            Pembayaran dilakukan langsung kepada Vendor melalui QRIS atau transfer sesuai metode yang tersedia, tanpa pemrosesan dana oleh SANTAP.
+                            Anda dapat memilih metode pembayaran setelah Vendor mengonfirmasi pesanan.
+                            Jika memilih delivery, Vendor akan memberikan estimasi ongkir yang harus Anda setujui terlebih dahulu sebelum pesanan dikonfirmasi dan pembayaran dilakukan.
                         </div>
                     </div>
 
@@ -354,7 +373,6 @@
                 </div>
             </div>
 
-            <!-- Jaminan Kebaikan SANTAP -->
             <div class="card rounded-4 border-0 bg-light shadow-sm">
                 <div class="card-body p-3 small">
                     <div class="fw-bold mb-2 text-primary">&#x2705; Jaminan Kebaikan SANTAP</div>
@@ -410,5 +428,23 @@ function updateEstimatedTotal() {
         co2El.textContent = co2Saved + ' kg CO₂e';
     }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const methodSelect = document.getElementById('pickup_method');
+    const addressSection = document.getElementById('delivery-address-section');
+    const addressInput = document.getElementById('delivery_address');
+
+    if (!methodSelect || !addressSection || !addressInput) return;
+
+    const updateDeliveryAddress = () => {
+        const isDelivery = methodSelect.value === 'delivery';
+
+        addressSection.hidden = !isDelivery;
+        addressInput.required = isDelivery;
+    };
+
+    methodSelect.addEventListener('change', updateDeliveryAddress);
+    updateDeliveryAddress();
+});
 </script>
 @endsection

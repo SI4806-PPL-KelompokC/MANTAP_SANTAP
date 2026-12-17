@@ -37,6 +37,8 @@
                             <th scope="col">Persetujuan</th>
                             <th scope="col">Ketersediaan</th>
                             <th scope="col">Batas konsumsi</th>
+                            <th scope="col">Penyaluran</th>
+                            <th scope="col" class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -88,6 +90,19 @@
                                     </div>
                                 </td>
                                 <td>{{ $donation->expiry_date?->format('d M Y') ?? '—' }}</td>
+                                <td>
+                                    @if(($donation->total_claims_count ?? 0) > 0)
+                                        <span class="fw-semibold text-dark small">{{ $donation->total_claims_count }} klaim</span>
+                                        <div class="small text-secondary">{{ $donation->distributed_claims_count ?? 0 }} didistribusikan</div>
+                                    @else
+                                        <span class="small text-secondary">Belum ada klaim</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ route('vendor.donations.show', $donation) }}" class="btn btn-sm btn-outline-primary" dusk="view-donation-claims-{{ $donation->id }}">
+                                        Lihat Penyaluran
+                                    </a>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

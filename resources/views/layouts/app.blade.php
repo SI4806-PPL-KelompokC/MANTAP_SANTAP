@@ -64,6 +64,15 @@
                                @endif>
                                 Validasi Pengajuan
                             </a>
+
+                            <a class="nav-link"
+                               href="{{ route('admin.donations.index') }}"
+                               dusk="admin-donations-link"
+                               @if(request()->routeIs('admin.donations.*'))
+                                   aria-current="page"
+                               @endif>
+                                Monitoring Donasi
+                            </a>
                         @endif
 
                         {{-- Vendor --}}
@@ -79,6 +88,13 @@
                             </a>
 
                             {{-- PBI-15 Farhan --}}
+                            <a class="nav-link"
+                               href="{{ route('vendor.transactions.index') }}"
+                               dusk="vendor-transactions-link"
+                               @if(request()->routeIs('vendor.transactions.*')) aria-current="page" @endif>
+                                Riwayat Transaksi
+                            </a>
+
                             <a class="nav-link"
                                href="{{ route('vendor.donations.index') }}"
                                dusk="vendor-donations-link"

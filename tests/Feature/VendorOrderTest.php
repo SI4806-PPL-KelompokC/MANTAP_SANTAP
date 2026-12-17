@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\FoodListing;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentMethod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -99,7 +100,12 @@ class VendorOrderTest extends TestCase
         $response->assertOk()
             ->assertSee($pendingOrder->order_code)
             ->assertSee($confirmedOrder->order_code)
-            ->assertDontSee($otherVendorOrder->order_code);
+            ->assertDontSee($otherVendorOrder->order_code)
+            ->assertSee('orders-count-all', false)
+            ->assertSee('orders-count-pending', false)
+            ->assertSee('orders-count-confirmed', false)
+            ->assertSee('orders-count-completed', false)
+            ->assertSee('orders-count-cancelled', false);
 
         $filtered = $this->actingAs($vendorA)->get(route('vendor.orders.index', [
             'order_status' => 'confirmed',
@@ -118,6 +124,7 @@ class VendorOrderTest extends TestCase
             'order_status' => 'pending',
             'payment_status' => 'unpaid',
         ]);
+
         $otherVendor = User::factory()->create(['role' => 'vendor']);
 
         $this->actingAs($otherVendor)->get(route('vendor.orders.show', $order))->assertForbidden();
@@ -127,6 +134,66 @@ class VendorOrderTest extends TestCase
 
         $this->assertSame('pending', $order->fresh()->order_status);
         $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_cannot_submit_delivery_estimate_above_10_km(): void
+    {
+        ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_fee_status' => 'pending',
+        ]);
+
+        $vendor->vendorProfile()->create([
+            'vendor_name' => 'Vendor Rasa',
+            'vendor_address' => 'Jl. Testing No. 1, Bandung',
+            'offers_delivery' => true,
+            'delivery_rate_per_km' => 3000,
+        ]);
+
+        $response = $this->actingAs($vendor)->patch(
+            route('vendor.orders.delivery-estimate', $order),
+            ['delivery_distance_km' => 10.01]
+        );
+
+        $response->assertSessionHasErrors('delivery_distance_km');
+
+        $freshOrder = $order->fresh();
+
+        $this->assertNull($freshOrder->delivery_distance_km);
+        $this->assertNull($freshOrder->delivery_rate_per_km);
+        $this->assertNull($freshOrder->delivery_fee);
+        $this->assertSame('pending', $freshOrder->delivery_fee_status);
+    }
+
+    public function test_vendor_cannot_submit_delivery_estimate_at_zero_or_negative_distance(): void
+    {
+        ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_fee_status' => 'pending',
+        ]);
+
+        $vendor->vendorProfile()->create([
+            'vendor_name' => 'Vendor Rasa',
+            'vendor_address' => 'Jl. Testing No. 1, Bandung',
+            'offers_delivery' => true,
+            'delivery_rate_per_km' => 3000,
+        ]);
+
+        foreach ([0, -1] as $distance) {
+            $response = $this->actingAs($vendor)->patch(
+                route('vendor.orders.delivery-estimate', $order),
+                ['delivery_distance_km' => $distance]
+            );
+
+            $response->assertSessionHasErrors('delivery_distance_km');
+
+            $freshOrder = $order->fresh();
+
+            $this->assertNull($freshOrder->delivery_distance_km);
+            $this->assertNull($freshOrder->delivery_rate_per_km);
+            $this->assertNull($freshOrder->delivery_fee);
+            $this->assertSame('pending', $freshOrder->delivery_fee_status);
+        }
     }
 
     public function test_vendor_can_confirm_pending_order_without_changing_stock(): void
@@ -397,5 +464,209 @@ class VendorOrderTest extends TestCase
 
         $this->assertSame(8, $listingA->fresh()->available_quantity);
         $this->assertSame(6, $listingB->fresh()->available_quantity);
+    }
+
+    public function test_vendor_order_list_and_detail_preserve_transaction_snapshots_when_listing_changes(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Paket Roti Snapshot Awal',
+            'pickup_location' => 'Jl. Braga No. 1, Bandung',
+            'pickup_time_start' => '17:00',
+            'pickup_time_end' => '19:00',
+            'price' => 15000.00,
+            'initial_quantity' => 10,
+            'available_quantity' => 10,
+        ]);
+
+        $this->actingAs($customer)->post(route('orders.store', $listing), [
+            'quantity' => 2,
+            'pickup_method' => 'pickup',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+
+        // Ubah data listing setelah transaksi dibuat (DEC-023 / DEC-024).
+        $listing->update([
+            'name' => 'Nama Listing Baru Yang Berubah',
+            'pickup_location' => 'Jl. Baru No. 999, Jakarta',
+            'pickup_time_start' => '08:00',
+            'pickup_time_end' => '09:00',
+            'price' => 50000.00,
+        ]);
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('Paket Roti Snapshot Awal')
+            ->assertDontSee('Nama Listing Baru Yang Berubah');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Paket Roti Snapshot Awal')
+            ->assertSee('Jl. Braga No. 1, Bandung')
+            ->assertSee('17:00 - 19:00 WIB')
+            ->assertDontSee('Nama Listing Baru Yang Berubah')
+            ->assertDontSee('Jl. Baru No. 999, Jakarta');
+    }
+
+    public function test_vendor_order_list_and_detail_display_customer_payment_marking_from_pbi23(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $paymentMethod = PaymentMethod::factory()->create([
+            'vendor_id' => $vendor->id,
+            'type' => PaymentMethod::TYPE_TRANSFER,
+            'bank_name' => 'Mandiri',
+            'account_number' => '1300012345678',
+            'account_name' => 'Bakery Harmoni',
+        ]);
+
+        ['order' => $order] = $this->createOrderFixture([
+            'user_id' => $customer->id,
+            'vendor_id' => $vendor->id,
+            'order_status' => 'confirmed',
+            'payment_status' => 'unpaid',
+            'payment_method_id' => $paymentMethod->id,
+            'payment_marked_at' => now(),
+        ]);
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('Menunggu Verifikasi')
+            ->assertSee('Transfer Bank');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Menunggu Verifikasi')
+            ->assertSee('Informasi Penandaan Pembayaran Customer')
+            ->assertSee('Mandiri — 1300012345678 a.n. Bakery Harmoni');
+    }
+
+    public function test_vendor_orders_index_redirects_invalid_filter_to_index_and_paginates(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+
+        $this->actingAs($vendor)
+            ->from(route('dashboard'))
+            ->get(route('vendor.orders.index', ['order_status' => 'status_ngawur']))
+            ->assertRedirect(route('vendor.orders.index'))
+            ->assertSessionHasErrors('order_status');
+
+        $createdOrders = collect();
+        for ($i = 1; $i <= 11; $i++) {
+            $createdOrders->push(Order::factory()->create([
+                'vendor_id' => $vendor->id,
+                'order_code' => sprintf('ORD-20261215-%04d', $i),
+                'created_at' => now()->addSeconds($i),
+            ]));
+        }
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('ORD-20261215-0011')
+            ->assertDontSee('ORD-20261215-0001');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('ORD-20261215-0001')
+            ->assertDontSee('ORD-20261215-0011');
+    }
+
+    public function test_vendor_cannot_confirm_delivery_order_until_delivery_fee_is_approved(): void
+    {
+        foreach (['pending', 'awaiting_approval', 'rejected'] as $feeStatus) {
+            ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+                'pickup_method' => 'delivery',
+                'delivery_address' => 'Jl. Pengiriman No. 7, Bandung',
+                'delivery_fee_status' => $feeStatus,
+                'order_status' => 'pending',
+                'payment_status' => 'unpaid',
+            ]);
+
+            $this->actingAs($vendor)
+                ->patch(route('vendor.orders.confirm', $order))
+                ->assertRedirect(route('vendor.orders.show', $order))
+                ->assertSessionHas('error', 'Pesanan delivery baru dapat dikonfirmasi setelah ongkos kirim disetujui oleh Customer.');
+
+            $this->assertSame('pending', $order->fresh()->order_status);
+
+            $this->actingAs($vendor)
+                ->get(route('vendor.orders.show', $order))
+                ->assertOk()
+                ->assertSee('awaiting-delivery-approval-notice', false)
+                ->assertDontSee('confirm-order-button', false);
+        }
+    }
+
+    public function test_vendor_can_confirm_delivery_order_after_delivery_fee_is_approved(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Pengiriman No. 7, Bandung',
+            'delivery_distance_km' => 2.50,
+            'delivery_rate_per_km' => 3000,
+            'delivery_fee' => 7500,
+            'delivery_fee_status' => 'approved',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->actingAs($vendor)
+            ->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('confirm-order-button', false);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.confirm', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_confirm_enables_customer_payment_marking_but_complete_still_requires_verified_paid(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $paymentMethod = PaymentMethod::factory()->create([
+            'vendor_id' => $vendor->id,
+            'is_active' => true,
+        ]);
+
+        ['order' => $order] = $this->createOrderFixture([
+            'user_id' => $customer->id,
+            'vendor_id' => $vendor->id,
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        // Sebelum dikonfirmasi Vendor (PBI-32), Customer belum bisa menandai pembayaran (PBI-23).
+        $this->actingAs($customer)
+            ->post(route('orders.payment.store', $order), ['payment_method_id' => $paymentMethod->id])
+            ->assertSessionHas('error');
+
+        // Vendor konfirmasi pesanan -> Customer menandai bayar -> payment_status tetap unpaid sampai PBI-24.
+        $this->actingAs($vendor)->patch(route('vendor.orders.confirm', $order))->assertSessionHas('success');
+
+        $this->actingAs($customer)
+            ->post(route('orders.payment.store', $order), ['payment_method_id' => $paymentMethod->id])
+            ->assertSessionHas('success');
+
+        $marked = $order->fresh();
+        $this->assertSame('confirmed', $marked->order_status);
+        $this->assertSame('unpaid', $marked->payment_status);
+        $this->assertNotNull($marked->payment_marked_at);
+
+        // Pesanan belum terverifikasi (paid) masih ditolak saat hendak diselesaikan.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.complete', $marked))
+            ->assertRedirect(route('vendor.orders.show', $marked))
+            ->assertSessionHas('error');
+
+        $this->assertSame('confirmed', $marked->fresh()->order_status);
     }
 }
