@@ -118,6 +118,13 @@
                         </div>
                     </div>
 
+                    <!-- Stepper & Input Jumlah Porsi -->
+                    @if ($foodListing->isOutOfStock())
+                        <div class="alert alert-secondary mb-3" role="alert" dusk="stock-exhausted-alert">
+                            <strong>Stok Habis:</strong> Seluruh porsi makanan ini telah terpesan dan tidak dapat dipesan lagi saat ini.
+                        </div>
+                    @endif
+
                     <div class="row g-3 align-items-center pt-2">
                         <div class="col-md-7">
                             <label for="quantity" class="form-label fw-semibold mb-1">
@@ -129,7 +136,13 @@
                         </div>
                         <div class="col-md-5">
                             <div class="input-group">
-                                <button class="btn btn-outline-secondary fw-bold" type="button" aria-label="Kurangi porsi" onclick="adjustOrderQuantity(-1)">&minus;</button>
+                                <button
+                                    class="btn btn-outline-secondary fw-bold"
+                                    type="button"
+                                    aria-label="Kurangi porsi"
+                                    onclick="adjustOrderQuantity(-1)"
+                                    @disabled($foodListing->isOutOfStock())
+                                >&minus;</button>
                                 <input
                                     type="number"
                                     class="form-control text-center fw-bold @error('quantity') is-invalid @enderror"
@@ -140,9 +153,16 @@
                                     min="1"
                                     max="{{ max(1, $foodListing->available_quantity) }}"
                                     oninput="updateEstimatedTotal()"
+                                    @disabled($foodListing->isOutOfStock())
                                     required
                                 >
-                                <button class="btn btn-outline-secondary fw-bold" type="button" aria-label="Tambah porsi" onclick="adjustOrderQuantity(1)">&plus;</button>
+                                <button
+                                    class="btn btn-outline-secondary fw-bold"
+                                    type="button"
+                                    aria-label="Tambah porsi"
+                                    onclick="adjustOrderQuantity(1)"
+                                    @disabled($foodListing->isOutOfStock())
+                                >&plus;</button>
                                 @error('quantity')
                                     <div class="invalid-feedback d-block text-end" dusk="quantity-error">{{ $message }}</div>
                                 @enderror
