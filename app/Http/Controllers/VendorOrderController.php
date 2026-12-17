@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Services\FoodAvailabilitySyncService;
 use App\Services\OrderCancellationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ use Illuminate\View\View;
 class VendorOrderController extends Controller
 {
     public function __construct(
-        private readonly OrderCancellationService $cancellationService
+        private readonly OrderCancellationService $cancellationService,
+        private readonly FoodAvailabilitySyncService $availabilitySyncService,
     ) {}
 
     /**
@@ -123,6 +125,9 @@ class VendorOrderController extends Controller
 
             $lockedOrder->order_status = 'completed';
             $lockedOrder->save();
+
+            // PBI-35 — Sinkronkan status listing menjadi 'completed' bila stok habis dan tidak ada order aktif tersisa.
+            $this->availabilitySyncService->syncAfterOrderCompleted($lockedOrder);
 
             return 'completed';
         });

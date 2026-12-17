@@ -98,6 +98,9 @@
                                 <td>
                                     @if($item->status === 'active')
                                         <span class="badge bg-success">Aktif</span>
+                                        @if($item->isOutOfStock())
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1" dusk="discount-out-of-stock-{{ $item->id }}">Stok Habis</span>
+                                        @endif
                                     @elseif($item->status === 'pending')
                                         <span class="badge bg-secondary">Pending</span>
                                     @elseif($item->status === 'completed')

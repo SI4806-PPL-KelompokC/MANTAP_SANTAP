@@ -137,6 +137,11 @@
                                             <span class="badge bg-success">
                                                 Aktif
                                             </span>
+                                            @if ($item->isOutOfStock())
+                                                <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1" dusk="status-out-of-stock-{{ $item->id }}">
+                                                    Stok Habis
+                                                </span>
+                                            @endif
                                         @elseif ($item->status === 'pending')
                                             <span class="badge bg-secondary">
                                                 Pending
