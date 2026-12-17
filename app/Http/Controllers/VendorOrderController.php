@@ -172,23 +172,37 @@ class VendorOrderController extends Controller
     {
         $this->authorizeVendor($request, $order);
 
-        $confirmed = DB::transaction(function () use ($order): bool {
+        $result = DB::transaction(function () use ($order): string {
             $lockedOrder = Order::query()
                 ->whereKey($order->id)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $lockedOrder || ! $lockedOrder->canBeConfirmed()) {
-                return false;
+            if (! $lockedOrder || $lockedOrder->order_status !== 'pending') {
+                return 'invalid_status';
+            }
+
+            if ($lockedOrder->pickup_method === 'delivery' && $lockedOrder->delivery_fee_status !== 'approved') {
+                return 'awaiting_delivery_approval';
+            }
+
+            if (! $lockedOrder->canBeConfirmed()) {
+                return 'invalid_status';
             }
 
             $lockedOrder->order_status = 'confirmed';
             $lockedOrder->save();
 
-            return true;
+            return 'confirmed';
         });
 
-        if (! $confirmed) {
+        if ($result === 'awaiting_delivery_approval') {
+            return redirect()
+                ->route('vendor.orders.show', $order)
+                ->with('error', 'Pesanan delivery baru dapat dikonfirmasi setelah ongkos kirim disetujui oleh Customer.');
+        }
+
+        if ($result !== 'confirmed') {
             return redirect()
                 ->route('vendor.orders.show', $order)
                 ->with('error', 'Pesanan tidak dapat dikonfirmasi karena statusnya sudah berubah.');

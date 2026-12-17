@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Detail Pesanan ' . $order->order_code)
@@ -336,6 +335,18 @@
                 {{-- Aksi Pengelolaan Pesanan --}}
                 <div class="border-top pt-4" dusk="vendor-order-actions">
                     <h2 class="h5 fw-bold mb-3">Aksi Pengelolaan Pesanan</h2>
+
+                    @if ($order->order_status === 'pending' && $order->pickup_method === 'delivery' && $order->delivery_fee_status !== 'approved')
+                        <div class="alert alert-warning mb-3" role="status" dusk="awaiting-delivery-approval-notice">
+                            @if ($order->delivery_fee_status === 'pending')
+                                Pesanan delivery baru dapat dikonfirmasi setelah Anda mengirim estimasi ongkos kirim dan Customer menyetujuinya.
+                            @elseif ($order->delivery_fee_status === 'awaiting_approval')
+                                Pesanan delivery baru dapat dikonfirmasi setelah Customer menyetujui estimasi ongkos kirim.
+                            @else
+                                Ongkos kirim ditolak oleh Customer sehingga pesanan delivery tidak dapat dikonfirmasi.
+                            @endif
+                        </div>
+                    @endif
 
                     @if ($order->order_status === 'confirmed' && $order->payment_status !== 'paid')
                         <div class="alert alert-warning mb-3" role="status" dusk="awaiting-payment-notice">
