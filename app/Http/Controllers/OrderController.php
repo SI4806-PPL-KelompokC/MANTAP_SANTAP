@@ -20,27 +20,26 @@ class OrderController extends Controller
     public function catalog(): View
     {
         $selectedCategory = request('category');
+        $today = now()->toDateString();
 
-        $query = FoodListing::with('user')
-            ->where('mechanism', 'special_discount')
-            ->where('approval_status', 'approved')
-            ->where('status', 'active')
-            ->where('available_quantity', '>', 0);
-
-        if ($selectedCategory) {
-            $query->where('category', $selectedCategory);
-        }
-
-        $listings = $query->latest()->get();
-
-        $categories = FoodListing::query()
+        $eligibleListings = FoodListing::with('user')
             ->where('mechanism', 'special_discount')
             ->where('approval_status', 'approved')
             ->where('status', 'active')
             ->where('available_quantity', '>', 0)
-            ->selectRaw('category, count(*) as total')
+            ->whereDate('expiry_date', '>=', $today)
+            ->latest()
+            ->get()
+            ->reject(fn (FoodListing $listing): bool => $listing->isExpired())
+            ->values();
+
+        $categories = $eligibleListings
             ->groupBy('category')
-            ->pluck('total', 'category');
+            ->map(fn ($items): int => $items->count());
+
+        $listings = $selectedCategory
+            ? $eligibleListings->where('category', $selectedCategory)->values()
+            : $eligibleListings;
 
         return view('orders.catalog', compact(
             'listings',
@@ -57,7 +56,8 @@ class OrderController extends Controller
         abort_unless(
             $foodListing->mechanism === 'special_discount'
             && $foodListing->approval_status === 'approved'
-            && $foodListing->status === 'active',
+            && $foodListing->status === 'active'
+            && ! $foodListing->isExpired(),
             404,
             'Penawaran Special Discount tidak tersedia.'
         );
@@ -111,6 +111,14 @@ class OrderController extends Controller
                 ]);
             }
 
+            // Pastikan makanan belum melewati batas kedaluwarsa (DEC-019 poin 5).
+            if ($lockedListing->isExpired()) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'Makanan Special Discount ini sudah kedaluwarsa dan tidak dapat dipesan.',
+                ]);
+            }
+
+            // Pastikan vendor menyediakan layanan delivery.
             if ($pickupMethod === 'delivery') {
                 $lockedListing->load('user.vendorProfile');
 
