@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Detail Pesanan ' . $order->order_code)
@@ -44,7 +45,7 @@
                         <p class="text-secondary small text-uppercase fw-semibold mb-1">Detail Pesanan Masuk Vendor</p>
                         <h1 class="h3 fw-bold mb-1" dusk="vendor-order-code">{{ $order->order_code }}</h1>
                         <p class="text-secondary small mb-0">
-                            Dibuat pada {{ $order->created_at?->format('d/m/Y H:i') }} WIB
+                            Dibuat pada {{ $order->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                         </p>
                     </div>
 
@@ -57,9 +58,19 @@
                         </div>
                         <div>
                             <span class="small text-secondary me-1">Status Pembayaran:</span>
-                            <span class="badge {{ $order->payment_status === 'paid' ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }}" dusk="vendor-payment-status">
-                                {{ $paymentStatusLabels[$order->payment_status] ?? ucfirst($order->payment_status) }}
-                            </span>
+                            @if ($order->payment_status === 'paid')
+                                <span class="badge bg-success-subtle text-success-emphasis" dusk="vendor-payment-status">
+                                    {{ $paymentStatusLabels['paid'] ?? 'Sudah Dibayar' }}
+                                </span>
+                            @elseif ($order->payment_marked_at)
+                                <span class="badge bg-info-subtle text-info-emphasis" dusk="vendor-payment-status">
+                                    Menunggu Verifikasi
+                                </span>
+                            @else
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis" dusk="vendor-payment-status">
+                                    {{ $paymentStatusLabels[$order->payment_status] ?? ucfirst($order->payment_status) }}
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -79,13 +90,21 @@
                             </thead>
                             <tbody>
                                 @foreach ($order->items as $item)
+                                    @php
+                                        $foodName = $item->food_name_snapshot ?: ($item->foodListing?->name ?? 'Makanan Special Discount');
+                                        $pickupLocation = $item->pickup_location_snapshot ?: $item->foodListing?->pickup_location;
+                                        $pickupStart = $item->pickup_time_start_snapshot ?: $item->foodListing?->pickup_time_start;
+                                        $pickupEnd = $item->pickup_time_end_snapshot ?: $item->foodListing?->pickup_time_end;
+                                    @endphp
                                     <tr>
                                         <td>
-                                            <div class="fw-semibold">{{ $item->foodListing?->name ?? 'Makanan Special Discount' }}</div>
-                                            @if ($item->foodListing)
-                                                <div class="small text-secondary">
-                                                    Lokasi Ambil: {{ $item->foodListing->pickup_location }}
-                                                    ({{ \Illuminate\Support\Str::substr($item->foodListing->pickup_time_start, 0, 5) }} - {{ \Illuminate\Support\Str::substr($item->foodListing->pickup_time_end, 0, 5) }} WIB)
+                                            <div class="fw-semibold" dusk="vendor-item-name">{{ $foodName }}</div>
+                                            @if ($pickupLocation)
+                                                <div class="small text-secondary" dusk="vendor-item-pickup">
+                                                    Lokasi Ambil: {{ $pickupLocation }}
+                                                    @if ($pickupStart && $pickupEnd)
+                                                        ({{ \Illuminate\Support\Str::substr((string) $pickupStart, 0, 5) }} - {{ \Illuminate\Support\Str::substr((string) $pickupEnd, 0, 5) }} WIB)
+                                                    @endif
                                                 </div>
                                             @endif
                                         </td>
@@ -156,6 +175,35 @@
                     </div>
                 </div>
 
+                {{-- PBI-23/24 — Informasi Pembayaran --}}
+                @if ($order->payment_marked_at || $order->paymentMethod)
+                    <div class="alert alert-info mb-4" role="status" dusk="vendor-payment-marked-info">
+                        <p class="fw-bold mb-1">Informasi Penandaan Pembayaran Customer</p>
+
+                        @if ($order->paymentMethod)
+                            <p class="mb-1">
+                                <strong>Metode Dipilih:</strong>
+                                {{ $order->paymentMethod->typeLabel() }}
+                                ({{ $order->paymentMethod->paymentSummary() }})
+                            </p>
+                        @endif
+
+                        @if ($order->payment_marked_at)
+                            <p class="mb-1 small">
+                                <strong>Ditandai Sudah Bayar pada:</strong>
+                                {{ $order->payment_marked_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                            </p>
+                        @endif
+
+                        @if ($order->payment_status === 'unpaid')
+                            <p class="mb-0 small text-secondary">
+                                Customer telah menandai pembayaran, tetapi status pembayaran masih menunggu verifikasi manual penerimaan dana oleh Vendor (PBI-24).
+                            </p>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- PBI-26 — Informasi Delivery --}}
                 @if ($order->pickup_method === 'delivery')
                     <div class="border rounded-3 p-3 p-md-4 mb-4" dusk="vendor-delivery-details">
                         <h2 class="h5 fw-bold mb-3">Informasi Pengiriman</h2>
@@ -178,22 +226,28 @@
                             <div class="row g-3">
                                 <div class="col-sm-4">
                                     <p class="small text-secondary mb-1">Estimasi Jarak</p>
-                                    <p class="fw-semibold mb-0">{{ number_format((float) $order->delivery_distance_km, 2, ',', '.') }} km</p>
+                                    <p class="fw-semibold mb-0">
+                                        {{ number_format((float) $order->delivery_distance_km, 2, ',', '.') }} km
+                                    </p>
                                 </div>
                                 <div class="col-sm-4">
                                     <p class="small text-secondary mb-1">Tarif per KM</p>
-                                    <p class="fw-semibold mb-0">Rp {{ number_format((float) $order->delivery_rate_per_km, 0, ',', '.') }}</p>
+                                    <p class="fw-semibold mb-0">
+                                        Rp {{ number_format((float) $order->delivery_rate_per_km, 0, ',', '.') }}
+                                    </p>
                                 </div>
                                 <div class="col-sm-4">
                                     <p class="small text-secondary mb-1">Total Ongkir</p>
-                                    <p class="fw-semibold text-primary mb-0">Rp {{ number_format((float) $order->delivery_fee, 0, ',', '.') }}</p>
+                                    <p class="fw-semibold text-primary mb-0">
+                                        Rp {{ number_format((float) $order->delivery_fee, 0, ',', '.') }}
+                                    </p>
                                 </div>
                             </div>
                         @endif
 
                         @if ($order->delivery_fee_status === 'awaiting_approval')
                             <div class="alert alert-info mt-3 mb-0">
-                                Estimasi ongkir sudah dikirim. Saat ini menunggu persetujuan customer.
+                                Estimasi ongkir sudah dikirim. Saat ini menunggu persetujuan Customer.
                             </div>
                         @elseif ($order->delivery_fee_status === 'approved')
                             <div class="alert alert-success mt-3 mb-0">
@@ -201,7 +255,7 @@
                             </div>
                         @elseif ($order->delivery_fee_status === 'rejected')
                             <div class="alert alert-danger mt-3 mb-0">
-                                Ongkos kirim ditolak oleh customer.
+                                Ongkos kirim ditolak oleh Customer.
                             </div>
                         @endif
 
@@ -210,7 +264,8 @@
 
                             <h3 class="h6 fw-bold mb-2">Kirim Estimasi Ongkos Kirim</h3>
                             <p class="small text-secondary">
-                                Masukkan perkiraan jarak dari lokasi usaha ke alamat customer. Maksimal jarak layanan adalah 10 km.
+                                Masukkan perkiraan jarak dari lokasi usaha ke alamat Customer.
+                                Maksimal jarak layanan adalah 10 km.
                             </p>
 
                             <div class="alert alert-light border">
@@ -254,7 +309,8 @@
                                 </div>
 
                                 <div class="alert alert-primary" id="delivery-fee-preview" aria-live="polite">
-                                    Estimasi ongkir: <strong id="delivery-fee-preview-value">Rp 0</strong>
+                                    Estimasi ongkir:
+                                    <strong id="delivery-fee-preview-value">Rp 0</strong>
                                 </div>
 
                                 <button
@@ -264,17 +320,20 @@
                                     Kirim Estimasi Ongkir
                                 </button>
                             </form>
+
                         @elseif (
                             $order->delivery_fee_status === 'pending'
                             && $order->order_status === 'pending'
                         )
                             <div class="alert alert-warning mt-3 mb-0">
-                                Tarif delivery belum diatur atau layanan delivery belum aktif di profil usaha. Silakan periksa pengaturan profil.
+                                Tarif delivery belum diatur atau layanan delivery belum aktif di profil usaha.
+                                Silakan periksa pengaturan profil.
                             </div>
                         @endif
                     </div>
                 @endif
 
+                {{-- Aksi Pengelolaan Pesanan --}}
                 <div class="border-top pt-4" dusk="vendor-order-actions">
                     <h2 class="h5 fw-bold mb-3">Aksi Pengelolaan Pesanan</h2>
 
@@ -348,16 +407,21 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title h5 fw-bold" id="cancel-order-modal-title">Batalkan Pesanan {{ $order->order_code }}?</h2>
+                    <h2 class="modal-title h5 fw-bold" id="cancel-order-modal-title">
+                        Batalkan Pesanan {{ $order->order_code }}?
+                    </h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-0">
-                        Pesanan akan berstatus <strong>Dibatalkan</strong> dan jumlah porsi yang dipesan akan dikembalikan ke stok makanan terkait. Tindakan ini tidak dapat dibatalkan ulang.
+                        Pesanan akan berstatus <strong>Dibatalkan</strong> dan jumlah porsi yang dipesan akan dikembalikan ke stok makanan terkait.
+                        Tindakan ini tidak dapat dibatalkan ulang.
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kembali</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Kembali
+                    </button>
                     <form method="POST" action="{{ route('vendor.orders.cancel', $order) }}">
                         @csrf
                         @method('PATCH')
