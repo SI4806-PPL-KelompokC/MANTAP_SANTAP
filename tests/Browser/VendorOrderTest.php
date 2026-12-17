@@ -253,4 +253,47 @@ class VendorOrderTest extends DuskTestCase
                 ->screenshot('pbi31-vendor-order-snapshot-payment-marked');
         });
     }
+
+    public function test_vendor_sees_delivery_approval_guard_before_confirming_delivery_order_in_browser(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $order = Order::factory()->create([
+            'vendor_id' => $vendor->id,
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-20261217-DLV1',
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Pengiriman Dusk No. 5',
+            'delivery_distance_km' => 2.00,
+            'delivery_rate_per_km' => 3000,
+            'delivery_fee' => 6000,
+            'delivery_fee_status' => 'awaiting_approval',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($vendor, $order) {
+            $browser->resize(1440, 1000)
+                ->visit('/login')
+                ->type('#email', $vendor->email)
+                ->type('#password', 'password')
+                ->click('@login-submit')
+                ->waitForLocation('/dashboard')
+                ->visit('/vendor/orders/' . $order->id)
+                ->assertVisible('@awaiting-delivery-approval-notice')
+                ->assertMissing('@confirm-order-button');
+
+            $order->update(['delivery_fee_status' => 'approved']);
+
+            $browser->refresh()
+                ->assertMissing('@awaiting-delivery-approval-notice')
+                ->click('@confirm-order-button')
+                ->waitForText('Pesanan berhasil dikonfirmasi.')
+                ->assertSeeIn('@vendor-order-status', 'Dikonfirmasi')
+                ->screenshot('pbi32-delivery-order-confirmed');
+        });
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+    }
 }

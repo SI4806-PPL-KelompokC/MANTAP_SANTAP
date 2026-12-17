@@ -574,4 +574,99 @@ class VendorOrderTest extends TestCase
             ->assertSee('ORD-20261215-0001')
             ->assertDontSee('ORD-20261215-0011');
     }
+
+    public function test_vendor_cannot_confirm_delivery_order_until_delivery_fee_is_approved(): void
+    {
+        foreach (['pending', 'awaiting_approval', 'rejected'] as $feeStatus) {
+            ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+                'pickup_method' => 'delivery',
+                'delivery_address' => 'Jl. Pengiriman No. 7, Bandung',
+                'delivery_fee_status' => $feeStatus,
+                'order_status' => 'pending',
+                'payment_status' => 'unpaid',
+            ]);
+
+            $this->actingAs($vendor)
+                ->patch(route('vendor.orders.confirm', $order))
+                ->assertRedirect(route('vendor.orders.show', $order))
+                ->assertSessionHas('error', 'Pesanan delivery baru dapat dikonfirmasi setelah ongkos kirim disetujui oleh Customer.');
+
+            $this->assertSame('pending', $order->fresh()->order_status);
+
+            $this->actingAs($vendor)
+                ->get(route('vendor.orders.show', $order))
+                ->assertOk()
+                ->assertSee('awaiting-delivery-approval-notice', false)
+                ->assertDontSee('confirm-order-button', false);
+        }
+    }
+
+    public function test_vendor_can_confirm_delivery_order_after_delivery_fee_is_approved(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Pengiriman No. 7, Bandung',
+            'delivery_distance_km' => 2.50,
+            'delivery_rate_per_km' => 3000,
+            'delivery_fee' => 7500,
+            'delivery_fee_status' => 'approved',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->actingAs($vendor)
+            ->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('confirm-order-button', false);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.confirm', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_confirm_enables_customer_payment_marking_but_complete_still_requires_verified_paid(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $paymentMethod = PaymentMethod::factory()->create([
+            'vendor_id' => $vendor->id,
+            'is_active' => true,
+        ]);
+
+        ['order' => $order] = $this->createOrderFixture([
+            'user_id' => $customer->id,
+            'vendor_id' => $vendor->id,
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        // Sebelum dikonfirmasi Vendor (PBI-32), Customer belum bisa menandai pembayaran (PBI-23).
+        $this->actingAs($customer)
+            ->post(route('orders.payment.store', $order), ['payment_method_id' => $paymentMethod->id])
+            ->assertSessionHas('error');
+
+        // Vendor konfirmasi pesanan -> Customer menandai bayar -> payment_status tetap unpaid sampai PBI-24.
+        $this->actingAs($vendor)->patch(route('vendor.orders.confirm', $order))->assertSessionHas('success');
+
+        $this->actingAs($customer)
+            ->post(route('orders.payment.store', $order), ['payment_method_id' => $paymentMethod->id])
+            ->assertSessionHas('success');
+
+        $marked = $order->fresh();
+        $this->assertSame('confirmed', $marked->order_status);
+        $this->assertSame('unpaid', $marked->payment_status);
+        $this->assertNotNull($marked->payment_marked_at);
+
+        // Pesanan belum terverifikasi (paid) masih ditolak saat hendak diselesaikan.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.complete', $marked))
+            ->assertRedirect(route('vendor.orders.show', $marked))
+            ->assertSessionHas('error');
+
+        $this->assertSame('confirmed', $marked->fresh()->order_status);
+    }
 }
