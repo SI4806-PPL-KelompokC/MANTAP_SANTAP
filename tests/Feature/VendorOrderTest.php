@@ -124,6 +124,7 @@ class VendorOrderTest extends TestCase
             'order_status' => 'pending',
             'payment_status' => 'unpaid',
         ]);
+
         $otherVendor = User::factory()->create(['role' => 'vendor']);
 
         $this->actingAs($otherVendor)->get(route('vendor.orders.show', $order))->assertForbidden();
@@ -133,6 +134,66 @@ class VendorOrderTest extends TestCase
 
         $this->assertSame('pending', $order->fresh()->order_status);
         $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
+
+    public function test_vendor_cannot_submit_delivery_estimate_above_10_km(): void
+    {
+        ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_fee_status' => 'pending',
+        ]);
+
+        $vendor->vendorProfile()->create([
+            'vendor_name' => 'Vendor Rasa',
+            'vendor_address' => 'Jl. Testing No. 1, Bandung',
+            'offers_delivery' => true,
+            'delivery_rate_per_km' => 3000,
+        ]);
+
+        $response = $this->actingAs($vendor)->patch(
+            route('vendor.orders.delivery-estimate', $order),
+            ['delivery_distance_km' => 10.01]
+        );
+
+        $response->assertSessionHasErrors('delivery_distance_km');
+
+        $freshOrder = $order->fresh();
+
+        $this->assertNull($freshOrder->delivery_distance_km);
+        $this->assertNull($freshOrder->delivery_rate_per_km);
+        $this->assertNull($freshOrder->delivery_fee);
+        $this->assertSame('pending', $freshOrder->delivery_fee_status);
+    }
+
+    public function test_vendor_cannot_submit_delivery_estimate_at_zero_or_negative_distance(): void
+    {
+        ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_fee_status' => 'pending',
+        ]);
+
+        $vendor->vendorProfile()->create([
+            'vendor_name' => 'Vendor Rasa',
+            'vendor_address' => 'Jl. Testing No. 1, Bandung',
+            'offers_delivery' => true,
+            'delivery_rate_per_km' => 3000,
+        ]);
+
+        foreach ([0, -1] as $distance) {
+            $response = $this->actingAs($vendor)->patch(
+                route('vendor.orders.delivery-estimate', $order),
+                ['delivery_distance_km' => $distance]
+            );
+
+            $response->assertSessionHasErrors('delivery_distance_km');
+
+            $freshOrder = $order->fresh();
+
+            $this->assertNull($freshOrder->delivery_distance_km);
+            $this->assertNull($freshOrder->delivery_rate_per_km);
+            $this->assertNull($freshOrder->delivery_fee);
+            $this->assertSame('pending', $freshOrder->delivery_fee_status);
+        }
     }
 
     public function test_vendor_can_confirm_pending_order_without_changing_stock(): void

@@ -189,6 +189,106 @@
                     </div>
                 </div>
 
+                {{-- Dokumentasi Penyaluran Donasi (PBI-29) --}}
+                @if($donationClaim->status === 'picked_up')
+                    <div class="card border rounded-3 p-4 mb-4" dusk="distribution-form-section">
+                        <h2 class="h5 fw-bold mb-1">Dokumentasi Penyaluran Donasi</h2>
+                        <p class="text-secondary small mb-3">
+                            Tambahkan catatan penyaluran dan unggah foto bukti bahwa makanan donasi telah disalurkan kepada penerima manfaat.
+                        </p>
+
+                        <form method="POST" action="{{ route('donation-claims.distribute', $donationClaim) }}" enctype="multipart/form-data" novalidate>
+                            @csrf
+
+                            <div class="mb-3">
+                                <label for="distribution_notes" class="form-label fw-semibold">
+                                    Catatan Penyaluran <span class="text-danger">*</span>
+                                </label>
+                                <textarea
+                                    id="distribution_notes"
+                                    name="distribution_notes"
+                                    rows="3"
+                                    maxlength="2000"
+                                    class="form-control @error('distribution_notes') is-invalid @enderror"
+                                    placeholder="Contoh: Seluruh porsi telah dibagikan ke warga sekitar Posyandu Melati dalam kondisi baik."
+                                    dusk="input-distribution-notes"
+                                    @error('distribution_notes') aria-invalid="true" aria-describedby="distribution_notes_error" @enderror
+                                    required>{{ old('distribution_notes') }}</textarea>
+                                @error('distribution_notes')
+                                    <div id="distribution_notes_error" class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="proof_photo" class="form-label fw-semibold">
+                                    Foto Bukti Penyaluran <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="file"
+                                    id="proof_photo"
+                                    name="proof_photo"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    class="form-control @error('proof_photo') is-invalid @enderror"
+                                    dusk="input-proof-photo"
+                                    @error('proof_photo') aria-invalid="true" aria-describedby="proof_photo_error" @enderror
+                                    required>
+                                <div class="form-text">Format yang didukung: JPG, JPEG, PNG, atau WEBP (maksimal 2 MB).</div>
+                                @error('proof_photo')
+                                    <div id="proof_photo_error" class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <button type="submit" class="btn btn-primary px-4" dusk="submit-distribution-btn">
+                                Simpan Bukti Penyaluran
+                            </button>
+                        </form>
+                    </div>
+                @elseif($donationClaim->status === 'distributed' || $donationClaim->distributed_at || $donationClaim->distribution_notes || $donationClaim->proof_photo)
+                    <div class="card border rounded-3 p-4 mb-4" dusk="distribution-result-section">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3 border-bottom pb-2">
+                            <h2 class="h5 fw-bold mb-0">Dokumentasi Penyaluran Donasi</h2>
+                            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle px-3 py-2 align-self-start" dusk="distribution-recorded-badge">
+                                Penyaluran Terdokumentasi
+                            </span>
+                        </div>
+
+                        <div class="row g-3 align-items-start">
+                            @if($donationClaim->proof_photo)
+                                <div class="col-md-5">
+                                    <img
+                                        src="{{ asset('storage/' . $donationClaim->proof_photo) }}"
+                                        alt="Bukti penyaluran {{ $foodName }}"
+                                        class="img-fluid rounded-3 border object-fit-cover w-100"
+                                        style="max-height: 240px;"
+                                        dusk="distribution-proof-photo"
+                                        onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                                    <div hidden class="bg-light border rounded-3 p-4 text-center text-secondary small">
+                                        Foto bukti penyaluran tidak dapat dimuat.
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="{{ $donationClaim->proof_photo ? 'col-md-7' : 'col-12' }}">
+                                @if($donationClaim->distributed_at)
+                                    <div class="mb-3">
+                                        <span class="text-secondary small d-block">Waktu Penyaluran Tercatat:</span>
+                                        <strong class="text-dark" dusk="distributed-timestamp">
+                                            {{ \Carbon\Carbon::parse($donationClaim->distributed_at)->translatedFormat('d F Y, H:i') }} WIB
+                                        </strong>
+                                    </div>
+                                @endif
+
+                                @if($donationClaim->distribution_notes)
+                                    <div class="p-3 bg-light rounded-3 border-start border-primary border-3">
+                                        <span class="text-secondary small d-block fw-semibold">Catatan Penyaluran Relawan:</span>
+                                        <div class="text-dark small mt-1 text-break" style="white-space: pre-line;" dusk="distribution-notes">{{ $donationClaim->distribution_notes }}</div>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Ketentuan Pengambilan --}}
                 <div class="card bg-light border-0 rounded-3 p-4 mb-4" dusk="pickup-guidelines">
                     <h3 class="h6 fw-bold mb-2">Ketentuan Pengambilan Makanan:</h3>

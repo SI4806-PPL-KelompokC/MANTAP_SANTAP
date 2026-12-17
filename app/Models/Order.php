@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -12,11 +13,29 @@ class Order extends Model
 {
     use HasFactory;
 
-    public const ORDER_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
+    public const ORDER_STATUSES = [
+        'pending',
+        'confirmed',
+        'completed',
+        'cancelled',
+    ];
 
-    public const PAYMENT_STATUSES = ['unpaid', 'paid'];
+    public const PAYMENT_STATUSES = [
+        'unpaid',
+        'paid',
+    ];
 
-    public const PICKUP_METHODS = ['pickup', 'delivery'];
+    public const PICKUP_METHODS = [
+        'pickup',
+        'delivery',
+    ];
+
+    public const DELIVERY_FEE_STATUSES = [
+        'pending',
+        'awaiting_approval',
+        'approved',
+        'rejected',
+    ];
 
     public const ORDER_STATUS_LABELS = [
         'pending' => 'Menunggu Konfirmasi',
@@ -35,6 +54,13 @@ class Order extends Model
         'delivery' => 'Pengantaran oleh Vendor',
     ];
 
+    public const DELIVERY_FEE_STATUS_LABELS = [
+        'pending' => 'Menunggu Estimasi Vendor',
+        'awaiting_approval' => 'Menunggu Persetujuan Pelanggan',
+        'approved' => 'Ongkir Disetujui',
+        'rejected' => 'Ongkir Ditolak',
+    ];
+
     protected $fillable = [
         'order_code',
         'user_id',
@@ -45,7 +71,15 @@ class Order extends Model
         'payment_status',
         'pickup_method',
         'notes',
-        // PBI-23 — Pilihan metode pembayaran Customer (Michael)
+
+        // PBI-25/26 — Delivery (Gladys)
+        'delivery_address',
+        'delivery_distance_km',
+        'delivery_rate_per_km',
+        'delivery_fee',
+        'delivery_fee_status',
+
+        // PBI-23 — Payment Method (Michael)
         'payment_method_id',
         'payment_marked_at',
     ];
@@ -54,6 +88,13 @@ class Order extends Model
     {
         return [
             'total_price' => 'decimal:2',
+
+            // PBI-25/26 — Delivery
+            'delivery_distance_km' => 'decimal:2',
+            'delivery_rate_per_km' => 'integer',
+            'delivery_fee' => 'integer',
+
+            // PBI-23 — Payment
             'payment_marked_at' => 'datetime',
         ];
     }
@@ -94,34 +135,73 @@ class Order extends Model
         return $this->hasMany(OrderItem::class, 'order_id');
     }
 
+    /**
+     * Pesanan delivery hanya bisa dikonfirmasi setelah
+     * ongkir disetujui Customer.
+     */
     public function canBeConfirmed(): bool
     {
-        return $this->order_status === 'pending';
+        if ($this->order_status !== 'pending') {
+            return false;
+        }
+
+        if ($this->pickup_method === 'delivery') {
+            return $this->delivery_fee_status === 'approved';
+        }
+
+        return true;
     }
 
+    /**
+     * Pesanan hanya bisa diselesaikan setelah
+     * dikonfirmasi dan dibayar.
+     */
     public function canBeCompleted(): bool
     {
-        return $this->order_status === 'confirmed' && $this->payment_status === 'paid';
+        return $this->order_status === 'confirmed'
+            && $this->payment_status === 'paid';
     }
 
+    /**
+     * Pesanan yang belum dibayar dapat dibatalkan,
+     * kecuali ongkir delivery sudah ditolak.
+     */
     public function canBeCancelledBeforePayment(): bool
     {
-        return in_array($this->order_status, ['pending', 'confirmed'], true)
-            && $this->payment_status === 'unpaid';
+        if (
+            ! in_array($this->order_status, ['pending', 'confirmed'], true)
+            || $this->payment_status !== 'unpaid'
+        ) {
+            return false;
+        }
+
+        if (
+            $this->pickup_method === 'delivery'
+            && $this->delivery_fee_status === 'rejected'
+        ) {
+            return false;
+        }
+
+        return true;
     }
 
-    // PBI-23 — Pemilihan metode pembayaran Customer (Michael)
-
+    /**
+     * Relasi metode pembayaran pilihan Customer.
+     * PBI-23 — Michael.
+     */
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
     }
 
     /**
-     * Customer baru boleh memilih/menandai metode pembayaran setelah
-     * Vendor menerima pesanan (DEC-019) dan belum ditandai sebelumnya.
-     * payment_status tetap 'unpaid' di sini — hanya PBI-24 (verifikasi
-     * Vendor) yang mengubahnya menjadi 'paid'.
+     * Customer baru boleh memilih/menandai metode pembayaran
+     * setelah Vendor menerima pesanan (DEC-019)
+     * dan pembayaran belum ditandai sebelumnya.
+     *
+     * payment_status tetap 'unpaid'.
+     * Hanya verifikasi Vendor (PBI-24) yang
+     * mengubah payment_status menjadi 'paid'.
      */
     public function canSelectPaymentMethod(): bool
     {
@@ -130,4 +210,3 @@ class Order extends Model
             && $this->payment_marked_at === null;
     }
 }
-
