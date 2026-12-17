@@ -283,6 +283,7 @@ class Pbi34OrderStockIntegrityTest extends TestCase
             ->post(route('orders.store', $listing), [
                 'quantity' => 2,
                 'pickup_method' => 'delivery',
+                'delivery_address' => 'Jl. Pengiriman 12',
             ])
             ->assertRedirect(route('orders.create', $listing))
             ->assertSessionHasErrors(['pickup_method']);
