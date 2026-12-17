@@ -30,7 +30,7 @@
                         <p class="text-secondary small text-uppercase fw-semibold mb-1">Detail Pesanan Masuk Vendor</p>
                         <h1 class="h3 fw-bold mb-1" dusk="vendor-order-code">{{ $order->order_code }}</h1>
                         <p class="text-secondary small mb-0">
-                            Dibuat pada {{ $order->created_at?->format('d/m/Y H:i') }} WIB
+                            Dibuat pada {{ $order->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                         </p>
                     </div>
                     <div class="text-md-end">
@@ -42,9 +42,19 @@
                         </div>
                         <div>
                             <span class="small text-secondary me-1">Status Pembayaran:</span>
-                            <span class="badge {{ $order->payment_status === 'paid' ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }}" dusk="vendor-payment-status">
-                                {{ $paymentStatusLabels[$order->payment_status] ?? ucfirst($order->payment_status) }}
-                            </span>
+                            @if ($order->payment_status === 'paid')
+                                <span class="badge bg-success-subtle text-success-emphasis" dusk="vendor-payment-status">
+                                    {{ $paymentStatusLabels['paid'] ?? 'Sudah Dibayar' }}
+                                </span>
+                            @elseif ($order->payment_marked_at)
+                                <span class="badge bg-info-subtle text-info-emphasis" dusk="vendor-payment-status">
+                                    Menunggu Verifikasi
+                                </span>
+                            @else
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis" dusk="vendor-payment-status">
+                                    {{ $paymentStatusLabels[$order->payment_status] ?? ucfirst($order->payment_status) }}
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -63,13 +73,21 @@
                             </thead>
                             <tbody>
                                 @foreach ($order->items as $item)
+                                    @php
+                                        $foodName = $item->food_name_snapshot ?: ($item->foodListing?->name ?? 'Makanan Special Discount');
+                                        $pickupLocation = $item->pickup_location_snapshot ?: $item->foodListing?->pickup_location;
+                                        $pickupStart = $item->pickup_time_start_snapshot ?: $item->foodListing?->pickup_time_start;
+                                        $pickupEnd = $item->pickup_time_end_snapshot ?: $item->foodListing?->pickup_time_end;
+                                    @endphp
                                     <tr>
                                         <td>
-                                            <div class="fw-semibold">{{ $item->foodListing?->name ?? 'Makanan Special Discount' }}</div>
-                                            @if ($item->foodListing)
-                                                <div class="small text-secondary">
-                                                    Lokasi Ambil: {{ $item->foodListing->pickup_location }}
-                                                    ({{ \Illuminate\Support\Str::substr($item->foodListing->pickup_time_start, 0, 5) }} - {{ \Illuminate\Support\Str::substr($item->foodListing->pickup_time_end, 0, 5) }} WIB)
+                                            <div class="fw-semibold" dusk="vendor-item-name">{{ $foodName }}</div>
+                                            @if ($pickupLocation)
+                                                <div class="small text-secondary" dusk="vendor-item-pickup">
+                                                    Lokasi Ambil: {{ $pickupLocation }}
+                                                    @if ($pickupStart && $pickupEnd)
+                                                        ({{ \Illuminate\Support\Str::substr((string) $pickupStart, 0, 5) }} - {{ \Illuminate\Support\Str::substr((string) $pickupEnd, 0, 5) }} WIB)
+                                                    @endif
                                                 </div>
                                             @endif
                                         </td>
@@ -116,6 +134,28 @@
                         </div>
                     </div>
                 </div>
+
+                @if ($order->payment_marked_at || $order->paymentMethod)
+                    <div class="alert alert-info mb-4" role="status" dusk="vendor-payment-marked-info">
+                        <p class="fw-bold mb-1">Informasi Penandaan Pembayaran Customer</p>
+                        @if ($order->paymentMethod)
+                            <p class="mb-1">
+                                <strong>Metode Dipilih:</strong> {{ $order->paymentMethod->typeLabel() }}
+                                ({{ $order->paymentMethod->paymentSummary() }})
+                            </p>
+                        @endif
+                        @if ($order->payment_marked_at)
+                            <p class="mb-1 small">
+                                <strong>Ditandai Sudah Bayar pada:</strong> {{ $order->payment_marked_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                            </p>
+                        @endif
+                        @if ($order->payment_status === 'unpaid')
+                            <p class="mb-0 small text-secondary">
+                                Customer telah menandai pembayaran, tetapi status pembayaran masih menunggu verifikasi manual penerimaan dana oleh Vendor (PBI-24).
+                            </p>
+                        @endif
+                    </div>
+                @endif
 
                 <div class="border-top pt-4" dusk="vendor-order-actions">
                     <h2 class="h5 fw-bold mb-3">Aksi Pengelolaan Pesanan</h2>

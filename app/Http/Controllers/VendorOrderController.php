@@ -7,6 +7,7 @@ use App\Services\OrderCancellationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -19,15 +20,23 @@ class VendorOrderController extends Controller
     /**
      * PBI-31 — Tampilkan daftar order Special Discount masuk milik Vendor yang sedang login.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        $filters = $request->validate([
+        $validator = Validator::make($request->query(), [
             'order_status' => ['nullable', Rule::in(Order::ORDER_STATUSES)],
             'payment_status' => ['nullable', Rule::in(Order::PAYMENT_STATUSES)],
         ]);
 
+        if ($validator->fails()) {
+            return redirect()
+                ->route('vendor.orders.index')
+                ->withErrors($validator);
+        }
+
+        $filters = $validator->validated();
+
         $query = Order::query()
-            ->with(['customer', 'items.foodListing'])
+            ->with(['customer', 'items.foodListing', 'paymentMethod'])
             ->where('vendor_id', $request->user()->id);
 
         if (filled($filters['order_status'] ?? null)) {
@@ -59,7 +68,7 @@ class VendorOrderController extends Controller
     {
         $this->authorizeVendor($request, $order);
 
-        $order->load(['customer', 'items.foodListing']);
+        $order->load(['customer', 'items.foodListing', 'paymentMethod']);
 
         return view('vendor.orders.show', compact('order'));
     }

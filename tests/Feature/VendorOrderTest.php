@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\FoodListing;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentMethod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -99,7 +100,12 @@ class VendorOrderTest extends TestCase
         $response->assertOk()
             ->assertSee($pendingOrder->order_code)
             ->assertSee($confirmedOrder->order_code)
-            ->assertDontSee($otherVendorOrder->order_code);
+            ->assertDontSee($otherVendorOrder->order_code)
+            ->assertSee('orders-count-all', false)
+            ->assertSee('orders-count-pending', false)
+            ->assertSee('orders-count-confirmed', false)
+            ->assertSee('orders-count-completed', false)
+            ->assertSee('orders-count-cancelled', false);
 
         $filtered = $this->actingAs($vendorA)->get(route('vendor.orders.index', [
             'order_status' => 'confirmed',
@@ -397,5 +403,114 @@ class VendorOrderTest extends TestCase
 
         $this->assertSame(8, $listingA->fresh()->available_quantity);
         $this->assertSame(6, $listingB->fresh()->available_quantity);
+    }
+
+    public function test_vendor_order_list_and_detail_preserve_transaction_snapshots_when_listing_changes(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Paket Roti Snapshot Awal',
+            'pickup_location' => 'Jl. Braga No. 1, Bandung',
+            'pickup_time_start' => '17:00',
+            'pickup_time_end' => '19:00',
+            'price' => 15000.00,
+            'initial_quantity' => 10,
+            'available_quantity' => 10,
+        ]);
+
+        $this->actingAs($customer)->post(route('orders.store', $listing), [
+            'quantity' => 2,
+            'pickup_method' => 'pickup',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+
+        // Ubah data listing setelah transaksi dibuat (DEC-023 / DEC-024).
+        $listing->update([
+            'name' => 'Nama Listing Baru Yang Berubah',
+            'pickup_location' => 'Jl. Baru No. 999, Jakarta',
+            'pickup_time_start' => '08:00',
+            'pickup_time_end' => '09:00',
+            'price' => 50000.00,
+        ]);
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('Paket Roti Snapshot Awal')
+            ->assertDontSee('Nama Listing Baru Yang Berubah');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Paket Roti Snapshot Awal')
+            ->assertSee('Jl. Braga No. 1, Bandung')
+            ->assertSee('17:00 - 19:00 WIB')
+            ->assertDontSee('Nama Listing Baru Yang Berubah')
+            ->assertDontSee('Jl. Baru No. 999, Jakarta');
+    }
+
+    public function test_vendor_order_list_and_detail_display_customer_payment_marking_from_pbi23(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $paymentMethod = PaymentMethod::factory()->create([
+            'vendor_id' => $vendor->id,
+            'type' => PaymentMethod::TYPE_TRANSFER,
+            'bank_name' => 'Mandiri',
+            'account_number' => '1300012345678',
+            'account_name' => 'Bakery Harmoni',
+        ]);
+
+        ['order' => $order] = $this->createOrderFixture([
+            'user_id' => $customer->id,
+            'vendor_id' => $vendor->id,
+            'order_status' => 'confirmed',
+            'payment_status' => 'unpaid',
+            'payment_method_id' => $paymentMethod->id,
+            'payment_marked_at' => now(),
+        ]);
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('Menunggu Verifikasi')
+            ->assertSee('Transfer Bank');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Menunggu Verifikasi')
+            ->assertSee('Informasi Penandaan Pembayaran Customer')
+            ->assertSee('Mandiri — 1300012345678 a.n. Bakery Harmoni');
+    }
+
+    public function test_vendor_orders_index_redirects_invalid_filter_to_index_and_paginates(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+
+        $this->actingAs($vendor)
+            ->from(route('dashboard'))
+            ->get(route('vendor.orders.index', ['order_status' => 'status_ngawur']))
+            ->assertRedirect(route('vendor.orders.index'))
+            ->assertSessionHasErrors('order_status');
+
+        $createdOrders = collect();
+        for ($i = 1; $i <= 11; $i++) {
+            $createdOrders->push(Order::factory()->create([
+                'vendor_id' => $vendor->id,
+                'order_code' => sprintf('ORD-20261215-%04d', $i),
+                'created_at' => now()->addSeconds($i),
+            ]));
+        }
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('ORD-20261215-0011')
+            ->assertDontSee('ORD-20261215-0001');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('ORD-20261215-0001')
+            ->assertDontSee('ORD-20261215-0011');
     }
 }
