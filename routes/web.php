@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DonationMonitoringController;
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use App\Http\Controllers\Admin\TransactionMonitoringController;
 use App\Http\Controllers\CustomerOrderHistoryController;
@@ -11,9 +12,9 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpecialDiscountController;
 use App\Http\Controllers\Vendor\PaymentMethodController;
 use App\Http\Controllers\VendorDonationController;
-use App\Http\Controllers\VendorTransactionController;
 use App\Http\Controllers\VendorFoodRevisionController;
 use App\Http\Controllers\VendorOrderController;
+use App\Http\Controllers\VendorTransactionController;
 use Illuminate\Support\Facades\Route;
 
 // Homepage
@@ -60,7 +61,7 @@ Route::middleware(['auth', 'role:vendor'])
             ->whereNumber('foodListing')
             ->name('cancel');
 
-        // PBI-13 Replacement — Revisi & Ajukan Ulang listing ditolak (Farhan)
+        // PBI-13 Replacement — Revisi & Ajukan Ulang (Farhan)
         Route::get('/{foodListing}/revise', [VendorFoodRevisionController::class, 'revise'])
             ->whereNumber('foodListing')
             ->name('revise');
@@ -70,7 +71,7 @@ Route::middleware(['auth', 'role:vendor'])
             ->name('resubmit');
     });
 
-// PBI-10 & PBI-11 — Special Discount (Queen)
+// PBI-10–11 — Special Discount Vendor (Queen)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/special-discounts')
     ->name('vendor.special-discounts.')
@@ -110,7 +111,7 @@ Route::middleware(['auth', 'role:customer'])
             ->name('show');
     });
 
- // PBI-38 — Vendor Transaction History (Melita)
+// PBI-38 — Vendor Transaction History (Melita)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/transactions')
     ->name('vendor.transactions.')
@@ -124,17 +125,21 @@ Route::middleware(['auth', 'role:vendor'])
             ->name('show');
     });
 
-// PBI 13-15 - Pengembangan Pengelolaan Donasi (Farhan)
- // PBI-13–15 — Donation Management (Farhan)
+// PBI-13–15 — Donation Management (Farhan)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/donations')
     ->name('vendor.donations.')
     ->group(function () {
         Route::get('/', [VendorDonationController::class, 'index'])
             ->name('index');
+
+        // PBI-30 — Vendor melihat bukti dan status penyaluran (Queen)
+        Route::get('/{foodListing}', [VendorDonationController::class, 'show'])
+            ->whereNumber('foodListing')
+            ->name('show');
     });
 
-// PBI-31–33 — Order Management (Farhan)
+// PBI-31–33 + PBI-26 — Order Management & Delivery Estimate
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/orders')
     ->name('vendor.orders.')
@@ -145,6 +150,11 @@ Route::middleware(['auth', 'role:vendor'])
         Route::get('/{order}', [VendorOrderController::class, 'show'])
             ->whereNumber('order')
             ->name('show');
+
+        // PBI-26 — Vendor mengirim estimasi jarak dan ongkir
+        Route::patch('/{order}/delivery-estimate', [VendorOrderController::class, 'submitDeliveryEstimate'])
+            ->whereNumber('order')
+            ->name('delivery-estimate');
 
         Route::patch('/{order}/confirm', [VendorOrderController::class, 'confirm'])
             ->whereNumber('order')
@@ -157,25 +167,36 @@ Route::middleware(['auth', 'role:vendor'])
         Route::patch('/{order}/cancel', [VendorOrderController::class, 'cancel'])
             ->whereNumber('order')
             ->name('cancel');
-    });   
+    });
 
-// PBI-22 — Kelola Metode Pembayaran Vendor (Michael)
+// PBI-22 — Metode Pembayaran Vendor (Michael)
 Route::middleware(['auth', 'role:vendor'])
     ->prefix('vendor/payment-methods')
     ->name('vendor.payment-methods.')
     ->group(function () {
-        Route::get('/', [PaymentMethodController::class, 'index'])->name('index');
-        Route::get('/create', [PaymentMethodController::class, 'create'])->name('create');
-        Route::post('/', [PaymentMethodController::class, 'store'])->name('store');
+        Route::get('/', [PaymentMethodController::class, 'index'])
+            ->name('index');
+
+        Route::get('/create', [PaymentMethodController::class, 'create'])
+            ->name('create');
+
+        Route::post('/', [PaymentMethodController::class, 'store'])
+            ->name('store');
+
         Route::get('/{paymentMethod}/edit', [PaymentMethodController::class, 'edit'])
-            ->whereNumber('paymentMethod')->name('edit');
+            ->whereNumber('paymentMethod')
+            ->name('edit');
+
         Route::put('/{paymentMethod}', [PaymentMethodController::class, 'update'])
-            ->whereNumber('paymentMethod')->name('update');
+            ->whereNumber('paymentMethod')
+            ->name('update');
+
         Route::patch('/{paymentMethod}/toggle', [PaymentMethodController::class, 'toggle'])
-            ->whereNumber('paymentMethod')->name('toggle');
+            ->whereNumber('paymentMethod')
+            ->name('toggle');
     });
 
-// PBI-16 — Donation Claim (Melita)
+// PBI-16 + PBI-28–29 — Donation Claim (Melita & Queen)
 Route::middleware(['auth', 'role:relawan'])
     ->group(function () {
         Route::get('/donations', [DonationClaimController::class, 'availableDonations'])
@@ -194,10 +215,15 @@ Route::middleware(['auth', 'role:relawan'])
             ->whereNumber('donationClaim')
             ->name('donation-claims.show');
 
-        // PBI-28 — Konfirmasi Pengambilan Donasi (Queen)
+        // PBI-28 — Konfirmasi Pengambilan (Queen)
         Route::patch('/donation-claims/{donationClaim}/confirm-pickup', [DonationClaimController::class, 'confirmPickup'])
             ->whereNumber('donationClaim')
             ->name('donation-claims.confirm-pickup');
+
+        // PBI-29 — Dokumentasi Penyaluran (Queen)
+        Route::post('/donation-claims/{donationClaim}/distribute', [DonationClaimController::class, 'distribute'])
+            ->whereNumber('donationClaim')
+            ->name('donation-claims.distribute');
     });
 
 // PBI-39 — Admin Transaction Monitoring (Melita)
@@ -215,6 +241,7 @@ Route::middleware(['auth', 'role:admin'])
     });
 
 // PBI-07–09 — Admin Food Validation (Gladys)
+// PBI-30 — Admin Donation Monitoring (Queen)
 Route::middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/admin/food-submissions', [FoodSubmissionValidationController::class, 'index'])
@@ -222,12 +249,19 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::post('/admin/food-submissions/{foodListing}/approve', [FoodSubmissionValidationController::class, 'approve'])
             ->name('admin.food-submissions.approve');
-    
-    Route::post('/admin/food-submissions/{foodListing}/reject', [FoodSubmissionValidationController::class, 'reject'])
-        ->name('admin.food-submissions.reject');
-});
 
-// PBI-19–21 — Special Discount Ordering (Hafsya)
+        Route::post('/admin/food-submissions/{foodListing}/reject', [FoodSubmissionValidationController::class, 'reject'])
+            ->name('admin.food-submissions.reject');
+
+        Route::get('/admin/donations', [DonationMonitoringController::class, 'index'])
+            ->name('admin.donations.index');
+
+        Route::get('/admin/donations/{donationClaim}', [DonationMonitoringController::class, 'show'])
+            ->whereNumber('donationClaim')
+            ->name('admin.donations.show');
+    });
+
+// PBI-19–21 + PBI-23 + PBI-26 — Special Discount Ordering
 Route::middleware(['auth', 'role:customer'])
     ->prefix('orders')
     ->name('orders.')
@@ -243,6 +277,16 @@ Route::middleware(['auth', 'role:customer'])
 
         Route::post('/{foodListing?}', [OrderController::class, 'store'])
             ->name('store');
+
+        // PBI-26 — Customer menyetujui estimasi ongkir
+        Route::patch('/{order}/delivery-approve', [OrderController::class, 'approveDeliveryFee'])
+            ->whereNumber('order')
+            ->name('delivery-approve');
+
+        // PBI-26 — Customer menolak estimasi ongkir
+        Route::patch('/{order}/delivery-reject', [OrderController::class, 'rejectDeliveryFee'])
+            ->whereNumber('order')
+            ->name('delivery-reject');
 
         Route::get('/{order}', [OrderController::class, 'show'])
             ->whereNumber('order')

@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\FoodListing;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentMethod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
@@ -178,5 +179,121 @@ class VendorOrderTest extends DuskTestCase
                 ->assertDontSee($order->order_code)
                 ->assertSee('403');
         });
+    }
+
+    public function test_vendor_can_filter_orders_and_see_payment_marking_and_snapshot_in_browser(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $paymentMethod = PaymentMethod::factory()->create([
+            'vendor_id' => $vendor->id,
+            'type' => PaymentMethod::TYPE_TRANSFER,
+            'bank_name' => 'BCA',
+            'account_number' => '8877665544',
+            'account_name' => 'Vendor Snapshot',
+        ]);
+
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Nama Listing Terbaru',
+            'pickup_location' => 'Lokasi Baru',
+        ]);
+
+        $pendingOrder = Order::factory()->create([
+            'vendor_id' => $vendor->id,
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-20261215-PEND',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $markedOrder = Order::factory()->create([
+            'vendor_id' => $vendor->id,
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-20261215-MARK',
+            'order_status' => 'confirmed',
+            'payment_status' => 'unpaid',
+            'payment_method_id' => $paymentMethod->id,
+            'payment_marked_at' => now(),
+        ]);
+
+        OrderItem::create([
+            'order_id' => $markedOrder->id,
+            'food_listing_id' => $listing->id,
+            'food_name_snapshot' => 'Menu Snapshot Saat Order',
+            'pickup_location_snapshot' => 'Jl. Snapshot Asli No. 1',
+            'pickup_time_start_snapshot' => '16:00',
+            'pickup_time_end_snapshot' => '18:00',
+            'quantity' => 2,
+            'price' => 15000.00,
+            'subtotal' => 30000.00,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($vendor, $pendingOrder, $markedOrder) {
+            $browser->resize(1440, 1000)
+                ->visit('/login')
+                ->type('#email', $vendor->email)
+                ->type('#password', 'password')
+                ->click('@login-submit')
+                ->waitForLocation('/dashboard')
+                ->visit('/vendor/orders')
+                ->select('@filter-order-status', 'confirmed')
+                ->click('@apply-order-filters')
+                ->assertSee($markedOrder->order_code)
+                ->assertDontSee($pendingOrder->order_code)
+                ->assertSee('Menu Snapshot Saat Order')
+                ->assertSee('Menunggu Verifikasi')
+                ->click('@view-order-' . $markedOrder->id)
+                ->waitForLocation('/vendor/orders/' . $markedOrder->id)
+                ->assertSeeIn('@vendor-payment-status', 'Menunggu Verifikasi')
+                ->assertVisible('@vendor-payment-marked-info')
+                ->assertSee('BCA — 8877665544 a.n. Vendor Snapshot')
+                ->assertSeeIn('@vendor-item-name', 'Menu Snapshot Saat Order')
+                ->assertSee('Jl. Snapshot Asli No. 1')
+                ->screenshot('pbi31-vendor-order-snapshot-payment-marked');
+        });
+    }
+
+    public function test_vendor_sees_delivery_approval_guard_before_confirming_delivery_order_in_browser(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $order = Order::factory()->create([
+            'vendor_id' => $vendor->id,
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-20261217-DLV1',
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Pengiriman Dusk No. 5',
+            'delivery_distance_km' => 2.00,
+            'delivery_rate_per_km' => 3000,
+            'delivery_fee' => 6000,
+            'delivery_fee_status' => 'awaiting_approval',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($vendor, $order) {
+            $browser->resize(1440, 1000)
+                ->visit('/login')
+                ->type('#email', $vendor->email)
+                ->type('#password', 'password')
+                ->click('@login-submit')
+                ->waitForLocation('/dashboard')
+                ->visit('/vendor/orders/' . $order->id)
+                ->assertVisible('@awaiting-delivery-approval-notice')
+                ->assertMissing('@confirm-order-button');
+
+            $order->update(['delivery_fee_status' => 'approved']);
+
+            $browser->refresh()
+                ->assertMissing('@awaiting-delivery-approval-notice')
+                ->click('@confirm-order-button')
+                ->waitForText('Pesanan berhasil dikonfirmasi.')
+                ->assertSeeIn('@vendor-order-status', 'Dikonfirmasi')
+                ->screenshot('pbi32-delivery-order-confirmed');
+        });
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
     }
 }

@@ -60,6 +60,16 @@ class FoodListing extends Model
         return $this->hasMany(DonationClaim::class);
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class, 'food_listing_id');
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return (int) $this->available_quantity <= 0;
+    }
+
     public function decisionHistories(): HasMany
     {
         return $this->hasMany(FoodListingDecisionHistory::class)

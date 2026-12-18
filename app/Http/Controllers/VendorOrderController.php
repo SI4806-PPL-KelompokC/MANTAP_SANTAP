@@ -3,31 +3,42 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Services\FoodAvailabilitySyncService;
 use App\Services\OrderCancellationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class VendorOrderController extends Controller
 {
     public function __construct(
-        private readonly OrderCancellationService $cancellationService
+        private readonly OrderCancellationService $cancellationService,
+        private readonly FoodAvailabilitySyncService $availabilitySyncService,
     ) {}
 
     /**
-     * PBI-31 — Tampilkan daftar order Special Discount masuk milik Vendor yang sedang login.
+     * PBI-31 — Tampilkan daftar order Special Discount masuk milik Vendor.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        $filters = $request->validate([
+        $validator = Validator::make($request->query(), [
             'order_status' => ['nullable', Rule::in(Order::ORDER_STATUSES)],
             'payment_status' => ['nullable', Rule::in(Order::PAYMENT_STATUSES)],
         ]);
 
+        if ($validator->fails()) {
+            return redirect()
+                ->route('vendor.orders.index')
+                ->withErrors($validator);
+        }
+
+        $filters = $validator->validated();
+
         $query = Order::query()
-            ->with(['customer', 'items.foodListing'])
+            ->with(['customer', 'items.foodListing', 'paymentMethod'])
             ->where('vendor_id', $request->user()->id);
 
         if (filled($filters['order_status'] ?? null)) {
@@ -40,7 +51,9 @@ class VendorOrderController extends Controller
 
         $orders = $query->latest()->paginate(10)->withQueryString();
 
-        $baseVendorOrders = Order::query()->where('vendor_id', $request->user()->id);
+        $baseVendorOrders = Order::query()
+            ->where('vendor_id', $request->user()->id);
+
         $statusCounts = [
             'all' => (clone $baseVendorOrders)->count(),
             'pending' => (clone $baseVendorOrders)->where('order_status', 'pending')->count(),
@@ -59,36 +72,138 @@ class VendorOrderController extends Controller
     {
         $this->authorizeVendor($request, $order);
 
-        $order->load(['customer', 'items.foodListing']);
+        $order->load(['customer', 'items.foodListing', 'paymentMethod']);
 
         return view('vendor.orders.show', compact('order'));
     }
 
     /**
-     * PBI-32 — Konfirmasi penerimaan pesanan oleh Vendor (pending -> confirmed).
+     * PBI-26 — Vendor mengirim estimasi jarak dan sistem menghitung ongkir.
      */
-    public function confirm(Request $request, Order $order): RedirectResponse
+    public function submitDeliveryEstimate(Request $request, Order $order): RedirectResponse
     {
         $this->authorizeVendor($request, $order);
 
-        $confirmed = DB::transaction(function () use ($order): bool {
-            /** @var Order|null $lockedOrder */
+        $validated = $request->validate([
+            'delivery_distance_km' => [
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'gt:0',
+                'lte:10',
+            ],
+        ], [
+            'delivery_distance_km.required' => 'Estimasi jarak wajib diisi.',
+            'delivery_distance_km.numeric' => 'Estimasi jarak harus berupa angka.',
+            'delivery_distance_km.decimal' => 'Estimasi jarak maksimal menggunakan 2 angka desimal.',
+            'delivery_distance_km.gt' => 'Estimasi jarak harus lebih dari 0 km.',
+            'delivery_distance_km.lte' => 'Jarak maksimal layanan delivery adalah 10 km.',
+        ]);
+
+        $result = DB::transaction(function () use ($order, $validated): string {
             $lockedOrder = Order::query()
                 ->whereKey($order->id)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $lockedOrder || ! $lockedOrder->canBeConfirmed()) {
-                return false;
+            if (! $lockedOrder || $lockedOrder->pickup_method !== 'delivery') {
+                return 'invalid_method';
+            }
+
+            if (
+                $lockedOrder->delivery_fee_status !== 'pending'
+                || $lockedOrder->payment_status !== 'unpaid'
+                || $lockedOrder->order_status !== 'pending'
+            ) {
+                return 'invalid_status';
+            }
+
+            $vendorProfile = $lockedOrder->vendor()
+                ->first()
+                ?->vendorProfile()
+                ->first();
+
+            if (
+                ! $vendorProfile
+                || ! $vendorProfile->offers_delivery
+                || ! $vendorProfile->delivery_rate_per_km
+            ) {
+                return 'missing_rate';
+            }
+
+            $distance = (float) $validated['delivery_distance_km'];
+            $rate = (int) $vendorProfile->delivery_rate_per_km;
+            $fee = (int) round($distance * $rate);
+
+            if ($fee > 100000) {
+                return 'fee_exceeded';
+            }
+
+            $lockedOrder->delivery_distance_km = $distance;
+            $lockedOrder->delivery_rate_per_km = $rate;
+            $lockedOrder->delivery_fee = $fee;
+            $lockedOrder->delivery_fee_status = 'awaiting_approval';
+            $lockedOrder->save();
+
+            return 'success';
+        });
+
+        if ($result !== 'success') {
+            $messages = [
+                'invalid_method' => 'Estimasi ongkir hanya berlaku untuk pesanan delivery.',
+                'invalid_status' => 'Estimasi ongkir tidak dapat dikirim karena status pesanan sudah berubah.',
+                'missing_rate' => 'Tarif delivery belum tersedia. Periksa pengaturan tarif di profil vendor.',
+                'fee_exceeded' => 'Ongkir melebihi batas maksimal Rp100.000.',
+            ];
+
+            return redirect()
+                ->route('vendor.orders.show', $order)
+                ->with('error', $messages[$result] ?? 'Estimasi ongkir gagal disimpan.');
+        }
+
+        return redirect()
+            ->route('vendor.orders.show', $order)
+            ->with('success', 'Estimasi jarak dan ongkir berhasil dikirim kepada customer untuk disetujui.');
+    }
+
+    /**
+     * PBI-32 — Konfirmasi penerimaan pesanan oleh Vendor.
+     */
+    public function confirm(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorizeVendor($request, $order);
+
+        $result = DB::transaction(function () use ($order): string {
+            $lockedOrder = Order::query()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedOrder || $lockedOrder->order_status !== 'pending') {
+                return 'invalid_status';
+            }
+
+            if ($lockedOrder->pickup_method === 'delivery' && $lockedOrder->delivery_fee_status !== 'approved') {
+                return 'awaiting_delivery_approval';
+            }
+
+            if (! $lockedOrder->canBeConfirmed()) {
+                return 'invalid_status';
             }
 
             $lockedOrder->order_status = 'confirmed';
             $lockedOrder->save();
 
-            return true;
+            return 'confirmed';
         });
 
-        if (! $confirmed) {
+        if ($result === 'awaiting_delivery_approval') {
+            return redirect()
+                ->route('vendor.orders.show', $order)
+                ->with('error', 'Pesanan delivery baru dapat dikonfirmasi setelah ongkos kirim disetujui oleh Customer.');
+        }
+
+        if ($result !== 'confirmed') {
             return redirect()
                 ->route('vendor.orders.show', $order)
                 ->with('error', 'Pesanan tidak dapat dikonfirmasi karena statusnya sudah berubah.');
@@ -100,14 +215,13 @@ class VendorOrderController extends Controller
     }
 
     /**
-     * PBI-33 — Tandai pesanan selesai oleh Vendor setelah pembayaran terverifikasi (confirmed + paid -> completed).
+     * PBI-33 — Tandai pesanan selesai setelah pembayaran terverifikasi.
      */
     public function complete(Request $request, Order $order): RedirectResponse
     {
         $this->authorizeVendor($request, $order);
 
         $result = DB::transaction(function () use ($order): string {
-            /** @var Order|null $lockedOrder */
             $lockedOrder = Order::query()
                 ->whereKey($order->id)
                 ->lockForUpdate()
@@ -123,6 +237,9 @@ class VendorOrderController extends Controller
 
             $lockedOrder->order_status = 'completed';
             $lockedOrder->save();
+
+            // PBI-35 — Sinkronkan status listing menjadi 'completed' bila stok habis dan tidak ada order aktif tersisa.
+            $this->availabilitySyncService->syncAfterOrderCompleted($lockedOrder);
 
             return 'completed';
         });
@@ -145,7 +262,7 @@ class VendorOrderController extends Controller
     }
 
     /**
-     * PBI-33 — Tolak/batalkan pesanan sebelum pembayaran terverifikasi dan kembalikan stok secara atomik.
+     * PBI-33 — Batalkan pesanan sebelum pembayaran dan kembalikan stok.
      */
     public function cancel(Request $request, Order $order): RedirectResponse
     {

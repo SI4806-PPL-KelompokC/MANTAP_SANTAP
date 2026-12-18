@@ -38,5 +38,13 @@ class DonationClaimPolicy
     {
         return $user->role === 'relawan' && $user->id === $donationClaim->user_id;
     }
+
+    /**
+     * Determine whether the user can record distribution notes and proof (PBI-29).
+     */
+    public function distribute(User $user, DonationClaim $donationClaim): bool
+    {
+        return $user->role === 'relawan' && $user->id === $donationClaim->user_id;
+    }
 }
 

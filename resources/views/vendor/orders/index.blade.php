@@ -32,7 +32,7 @@
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-lg">
             <div class="card dashboard-stat h-100">
                 <div class="card-body">
                     <p class="small text-secondary mb-2">Total Pesanan</p>
@@ -40,7 +40,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-lg">
             <div class="card dashboard-stat h-100">
                 <div class="card-body">
                     <p class="small text-secondary mb-2">Menunggu Konfirmasi</p>
@@ -48,7 +48,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-lg">
             <div class="card dashboard-stat h-100">
                 <div class="card-body">
                     <p class="small text-secondary mb-2">Dikonfirmasi</p>
@@ -56,11 +56,19 @@
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-lg">
             <div class="card dashboard-stat h-100">
                 <div class="card-body">
                     <p class="small text-secondary mb-2">Selesai</p>
                     <p class="h3 fw-bold mb-0" dusk="orders-count-completed">{{ $statusCounts['completed'] }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card dashboard-stat h-100">
+                <div class="card-body">
+                    <p class="small text-secondary mb-2">Dibatalkan</p>
+                    <p class="h3 fw-bold mb-0" dusk="orders-count-cancelled">{{ $statusCounts['cancelled'] }}</p>
                 </div>
             </div>
         </div>
@@ -123,12 +131,14 @@
                             @foreach ($orders as $order)
                                 @php
                                     $firstItem = $order->items->first();
+                                    $firstFoodName = $firstItem?->food_name_snapshot ?: ($firstItem?->foodListing?->name ?? 'Makanan Special Discount');
                                     $totalPortions = (int) $order->items->sum('quantity');
+                                    $isMarkedAwaitingVerification = $order->payment_status === 'unpaid' && $order->payment_marked_at !== null;
                                 @endphp
                                 <tr dusk="vendor-order-row-{{ $order->id }}">
                                     <td class="ps-4">
                                         <div class="fw-bold">{{ $order->order_code }}</div>
-                                        <div class="small text-secondary">{{ $order->created_at?->format('d/m/Y H:i') }} WIB</div>
+                                        <div class="small text-secondary">{{ $order->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</div>
                                     </td>
                                     <td>
                                         <div class="fw-semibold">{{ $order->customer?->name ?? 'Customer' }}</div>
@@ -138,7 +148,7 @@
                                     </td>
                                     <td>
                                         <div class="fw-semibold text-break">
-                                            {{ $firstItem?->foodListing?->name ?? 'Makanan Special Discount' }}
+                                            {{ $firstFoodName }}
                                         </div>
                                         <div class="small text-secondary">
                                             {{ $totalPortions }} porsi
@@ -154,9 +164,23 @@
                                         Rp {{ number_format((float) $order->total_price, 0, ',', '.') }}
                                     </td>
                                     <td>
-                                        <span class="badge {{ $order->payment_status === 'paid' ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }}">
-                                            {{ $paymentStatusLabels[$order->payment_status] ?? ucfirst($order->payment_status) }}
-                                        </span>
+                                        @if ($order->payment_status === 'paid')
+                                            <span class="badge bg-success-subtle text-success-emphasis">
+                                                {{ $paymentStatusLabels['paid'] ?? 'Sudah Dibayar' }}
+                                            </span>
+                                        @elseif ($isMarkedAwaitingVerification)
+                                            <span class="badge bg-info-subtle text-info-emphasis">
+                                                Menunggu Verifikasi
+                                            </span>
+                                            <div class="small text-secondary mt-1">
+                                                {{ $order->paymentMethod?->typeLabel() ?? 'Metode dipilih' }}
+                                                · {{ $order->payment_marked_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                                            </div>
+                                        @else
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">
+                                                {{ $paymentStatusLabels[$order->payment_status] ?? ucfirst($order->payment_status) }}
+                                            </span>
+                                        @endif
                                     </td>
                                     <td>
                                         <span class="badge {{ $orderStatusBadgeClasses[$order->order_status] ?? 'bg-secondary' }}">

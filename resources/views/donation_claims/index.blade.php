@@ -68,6 +68,11 @@
                                         Diambil: {{ \Carbon\Carbon::parse($claim->picked_up_at)->translatedFormat('d M Y, H:i') }}
                                     </div>
                                 @endif
+                                @if($claim->distributed_at)
+                                    <div class="small text-secondary">
+                                        Disalurkan: {{ \Carbon\Carbon::parse($claim->distributed_at)->translatedFormat('d M Y, H:i') }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="text-end pe-4">
                                 <a href="{{ route('donation-claims.show', $claim) }}" class="btn btn-sm btn-outline-primary" dusk="view-claim-{{ $claim->id }}">
