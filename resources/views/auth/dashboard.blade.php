@@ -11,6 +11,7 @@
             <div class="d-flex flex-wrap align-items-start gap-2">
                 @if(auth()->user()->role === 'admin')
                     <a class="btn btn-primary" href="{{ route('admin.food-submissions.index') }}" dusk="admin-submissions-dashboard-link">Lihat pengajuan makanan</a>
+                    <a class="btn btn-secondary" href="{{ route('admin.transactions.index') }}" dusk="admin-transactions-dashboard-link">Monitoring transaksi</a>
                 @else
                     <a class="btn btn-secondary" href="{{ route('food-listings.index') }}">Makanan Saya</a>
                     <a class="btn btn-primary" href="{{ route('food-listings.create') }}">Tambah Makanan</a>

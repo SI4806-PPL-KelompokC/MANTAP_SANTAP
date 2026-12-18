@@ -57,6 +57,13 @@
                         {{-- Admin --}}
                         @if(auth()->user()->role === 'admin')
                             <a class="nav-link"
+                               href="{{ route('admin.transactions.index') }}"
+                               dusk="admin-transactions-link"
+                               @if(request()->routeIs('admin.transactions.*')) aria-current="page" @endif>
+                                Monitoring Transaksi
+                            </a>
+
+                            <a class="nav-link"
                                href="{{ route('admin.food-submissions.index') }}"
                                dusk="admin-submissions-link"
                                @if(request()->routeIs('admin.food-submissions.*'))
