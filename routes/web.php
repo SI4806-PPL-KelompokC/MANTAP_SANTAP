@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DonationMonitoringController;
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
+use App\Http\Controllers\Admin\TransactionMonitoringController;
 use App\Http\Controllers\CustomerOrderHistoryController;
 use App\Http\Controllers\DonationClaimController;
 use App\Http\Controllers\FoodListingController;
@@ -223,6 +224,20 @@ Route::middleware(['auth', 'role:relawan'])
         Route::post('/donation-claims/{donationClaim}/distribute', [DonationClaimController::class, 'distribute'])
             ->whereNumber('donationClaim')
             ->name('donation-claims.distribute');
+    });
+
+// PBI-39 — Admin Transaction Monitoring (Melita)
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/transactions')
+    ->name('admin.transactions.')
+    ->group(function () {
+        Route::get('/', [TransactionMonitoringController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{type}/{transaction}', [TransactionMonitoringController::class, 'show'])
+            ->whereIn('type', ['order', 'donation'])
+            ->whereNumber('transaction')
+            ->name('show');
     });
 
 // PBI-07–09 — Admin Food Validation (Gladys)
