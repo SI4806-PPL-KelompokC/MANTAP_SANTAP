@@ -37,6 +37,13 @@ class OrderCancellationService
                 return self::RESULT_INVALID_STATUS;
             }
 
+            if (
+                $lockedOrder->pickup_method === 'delivery'
+                && $lockedOrder->delivery_fee_status === 'rejected'
+            ) {
+                return self::RESULT_INVALID_STATUS;
+            }
+
             return $this->cancelLockedOrder($lockedOrder);
         });
     }
@@ -118,4 +125,3 @@ class OrderCancellationService
         return self::RESULT_CANCELLED;
     }
 }
-//test

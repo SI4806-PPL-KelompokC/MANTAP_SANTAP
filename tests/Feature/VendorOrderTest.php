@@ -669,4 +669,23 @@ class VendorOrderTest extends TestCase
 
         $this->assertSame('confirmed', $marked->fresh()->order_status);
     }
+
+    public function test_vendor_cannot_cancel_delivery_order_when_delivery_fee_is_already_rejected(): void
+    {
+        ['vendor' => $vendor, 'order' => $order, 'listing' => $listing] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Merdeka No. 9, Bandung',
+            'delivery_fee_status' => 'rejected',
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ], [], 3);
+
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.cancel', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('error');
+
+        $this->assertSame('pending', $order->fresh()->order_status);
+        $this->assertSame(7, $listing->fresh()->available_quantity);
+    }
 }
