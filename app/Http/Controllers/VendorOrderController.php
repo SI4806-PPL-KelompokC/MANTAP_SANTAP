@@ -215,6 +215,45 @@ class VendorOrderController extends Controller
     }
 
     /**
+     * PBI-24 — Vendor memverifikasi pembayaran yang ditandai Customer (PBI-23).
+     *
+     * DEC-018: verifikasi dilakukan manual oleh Vendor setelah memeriksa
+     * penerimaan dana di luar aplikasi (rekening/QRIS). Tidak ada
+     * verifikasi otomatis atau payment gateway. Hanya aksi ini yang boleh
+     * mengubah payment_status dari 'unpaid' menjadi 'paid'.
+     */
+    public function verifyPayment(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorizeVendor($request, $order);
+
+        $result = DB::transaction(function () use ($order): string {
+            $lockedOrder = Order::query()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedOrder || ! $lockedOrder->canVerifyPayment()) {
+                return 'invalid_status';
+            }
+
+            $lockedOrder->payment_status = 'paid';
+            $lockedOrder->save();
+
+            return 'verified';
+        });
+
+        if ($result !== 'verified') {
+            return redirect()
+                ->route('vendor.orders.show', $order)
+                ->with('error', 'Pembayaran tidak dapat diverifikasi. Pastikan Customer sudah menandai pembayaran dan belum pernah diverifikasi sebelumnya.');
+        }
+
+        return redirect()
+            ->route('vendor.orders.show', $order)
+            ->with('success', 'Pembayaran berhasil diverifikasi. Pesanan sekarang dapat diselesaikan.');
+    }
+
+    /**
      * PBI-33 — Tandai pesanan selesai setelah pembayaran terverifikasi.
      */
     public function complete(Request $request, Order $order): RedirectResponse

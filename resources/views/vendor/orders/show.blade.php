@@ -348,9 +348,13 @@
                         </div>
                     @endif
 
-                    @if ($order->order_status === 'confirmed' && $order->payment_status !== 'paid')
+                    @if ($order->order_status === 'confirmed' && $order->payment_status !== 'paid' && ! $order->canVerifyPayment())
                         <div class="alert alert-warning mb-3" role="status" dusk="awaiting-payment-notice">
-                            Pembayaran pesanan ini belum diverifikasi. Pesanan baru dapat diselesaikan setelah pembayaran berstatus <strong>Sudah Dibayar</strong>.
+                            @if ($order->payment_marked_at)
+                                Pembayaran sudah pernah diverifikasi atau sedang diproses ulang.
+                            @else
+                                Customer belum menandai pembayaran. Pesanan baru dapat diselesaikan setelah pembayaran berstatus <strong>Sudah Dibayar</strong>.
+                            @endif
                         </div>
                     @endif
 
@@ -376,6 +380,17 @@
                                     @method('PATCH')
                                     <button type="submit" class="btn btn-primary" dusk="confirm-order-button">
                                         Konfirmasi Pesanan
+                                    </button>
+                                </form>
+                            @endif
+
+                            {{-- PBI-24 — Verifikasi Pembayaran (Michael) --}}
+                            @if ($order->canVerifyPayment())
+                                <form method="POST" action="{{ route('vendor.orders.verify-payment', $order) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-success" dusk="verify-payment-button">
+                                        Verifikasi Pembayaran
                                     </button>
                                 </form>
                             @endif

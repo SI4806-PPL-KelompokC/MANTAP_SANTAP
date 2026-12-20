@@ -208,4 +208,16 @@ class Order extends Model
             && $this->payment_status === 'unpaid'
             && $this->payment_marked_at === null;
     }
+
+    /**
+     * Vendor hanya boleh memverifikasi pembayaran setelah Customer
+     * menandai sudah bayar (PBI-23) dan belum pernah diverifikasi.
+     * PBI-24 — Michael. DEC-018: verifikasi manual, bukan otomatis.
+     */
+    public function canVerifyPayment(): bool
+    {
+        return $this->order_status === 'confirmed'
+            && $this->payment_status === 'unpaid'
+            && $this->payment_marked_at !== null;
+    }
 }

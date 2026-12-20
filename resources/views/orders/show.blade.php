@@ -375,6 +375,14 @@
                                     pada {{ $order->payment_marked_at->format('d/m/Y H:i') }} WIB.
                                 </p>
 
+                                @if ($order->paymentMethod?->type === \App\Models\PaymentMethod::TYPE_QRIS && $order->paymentMethod->qris_image)
+                                    <img src="{{ asset('storage/'.$order->paymentMethod->qris_image) }}"
+                                         alt="QRIS {{ $order->paymentMethod->account_name }}"
+                                         width="160"
+                                         class="rounded border mb-2 d-block"
+                                         dusk="payment-marked-qris-image">
+                                @endif
+
                                 <p class="mb-0 small text-secondary">
                                     Vendor akan memeriksa penerimaan dana secara manual dan memverifikasi pembayaran Anda.
                                 </p>
@@ -418,6 +426,15 @@
                                                             <div class="small text-secondary">
                                                                 {{ $method->paymentSummary() }}
                                                             </div>
+
+                                                            {{-- FIX: gambar QRIS sebelumnya tidak pernah ditampilkan ke Customer --}}
+                                                            @if ($method->type === \App\Models\PaymentMethod::TYPE_QRIS && $method->qris_image)
+                                                                <img src="{{ asset('storage/'.$method->qris_image) }}"
+                                                                     alt="QRIS {{ $method->account_name }}"
+                                                                     width="160"
+                                                                     class="rounded border mt-2 d-block"
+                                                                     dusk="qris-image-{{ $method->id }}">
+                                                            @endif
 
                                                             @if ($method->instructions)
                                                                 <div class="small text-secondary fst-italic mt-1">
