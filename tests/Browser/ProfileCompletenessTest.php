@@ -94,11 +94,29 @@ class ProfileCompletenessTest extends DuskTestCase
             $browser->loginAs($user)->visit('/profile')->assertSeeIn('@profile-completeness', 'Profil belum lengkap');
             $this->assertSame(0, $user->vendorProfile()->count());
             $browser->click('@profile-edit')->waitForLocation('/profile/edit')->type('name', 'Nama Dasar');
-            $browser->script('document.querySelector("#vendor_name").removeAttribute("name"); document.querySelector("#vendor_address").removeAttribute("name");');
+            $browser->script('document.querySelectorAll("[name=vendor_name], [name=vendor_address], [name=offers_delivery], [name=delivery_rate_per_km]").forEach(control => control.removeAttribute("name"));');
             $browser->click('@profile-save')->waitForLocation('/profile')->assertSee('Profil berhasil diperbarui.')
                 ->assertSeeIn('@profile-name', 'Nama Dasar')->assertSeeIn('@profile-completeness', 'Profil belum lengkap');
         });
         $this->assertSame(0, $user->vendorProfile()->count());
+    }
+
+    public function test_vendor_delivery_settings_create_business_profile_when_explicitly_submitted(): void
+    {
+        $user = User::factory()->create(['role' => 'vendor']);
+        $this->beforeApplicationDestroyed(fn () => $user->delete());
+        $this->assertSame(0, $user->vendorProfile()->count());
+        $this->browse(function (Browser $browser) use ($user) {
+            $browser->loginAs($user)->visit('/profile/edit');
+            $browser->script('document.querySelectorAll("[name=vendor_name], [name=vendor_address]").forEach(control => control.removeAttribute("name"));');
+            $browser->check('#offers_delivery')->clear('#delivery_rate_per_km')->type('#delivery_rate_per_km', '3000')
+                ->click('@profile-save')->waitForLocation('/profile')->assertSee('Profil berhasil diperbarui.');
+        });
+        $this->assertSame(1, $user->vendorProfile()->count());
+        $this->assertDatabaseHas('vendor_profiles', [
+            'user_id' => $user->id, 'vendor_name' => null, 'vendor_address' => null,
+            'offers_delivery' => true, 'delivery_rate_per_km' => 3000,
+        ]);
     }
 
     public static function profileCompletenessMatrix(): array

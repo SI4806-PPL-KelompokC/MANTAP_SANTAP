@@ -5,23 +5,17 @@ namespace Tests\Browser;
 use App\Models\FoodListing;
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class FinalSprintUxTest extends DuskTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->artisan('migrate')->assertSuccessful();
-    }
+    use DatabaseMigrations;
 
     private function account(string $role): User
     {
-        $user = User::factory()->create(['role' => $role]);
-        $this->beforeApplicationDestroyed(fn () => $user->delete());
-
-        return $user;
+        return User::factory()->create(['role' => $role]);
     }
 
     public function test_admin_reviews_cancels_then_confirms_only_selected_rejection_on_mobile(): void
@@ -84,7 +78,7 @@ class FinalSprintUxTest extends DuskTestCase
                 ->click('@login-submit')->waitForLocation('/dashboard')->visit('/orders/create/'.$listing->id)
                 ->assertMissing('#pickup_method option[value="delivery"]')
                 ->assertMissing('#card-pickup-delivery')->assertSeeIn('@delivery-unavailable', 'Delivery belum tersedia');
-            $browser->script("const select = document.getElementById('pickup_method'); select.add(new Option('Delivery', 'delivery')); select.value = 'delivery';");
+            $browser->script("const select = document.getElementById('pickup_method'); select.add(new Option('Delivery', 'delivery')); select.value = 'delivery'; document.getElementById('delivery_address').value = 'Alamat uji delivery yang valid';");
             $browser->scrollIntoView('@submit-order-button')->waitUntilEnabled('@submit-order-button')->click('@submit-order-button')->waitForText('Vendor ini tidak menyediakan layanan delivery. Silakan pilih pickup.');
             $this->assertDatabaseCount('orders', 0);
             $this->assertSame(5, $listing->fresh()->available_quantity);
