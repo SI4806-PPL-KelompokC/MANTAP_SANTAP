@@ -133,6 +133,7 @@
                                     $firstItem = $order->items->first();
                                     $firstFoodName = $firstItem?->food_name_snapshot ?: ($firstItem?->foodListing?->name ?? 'Makanan Special Discount');
                                     $totalPortions = (int) $order->items->sum('quantity');
+                                    $displayTotal = (float) $order->total_price + (float) ($order->delivery_fee ?? 0);
                                     $isMarkedAwaitingVerification = $order->payment_status === 'unpaid' && $order->payment_marked_at !== null;
                                 @endphp
                                 <tr dusk="vendor-order-row-{{ $order->id }}">
@@ -161,7 +162,18 @@
                                         {{ $pickupMethodLabels[$order->pickup_method] ?? ucfirst($order->pickup_method) }}
                                     </td>
                                     <td class="text-end fw-semibold text-nowrap">
-                                        Rp {{ number_format((float) $order->total_price, 0, ',', '.') }}
+                                        <div>Rp {{ number_format($displayTotal, 0, ',', '.') }}</div>
+                                        @if ($order->pickup_method === 'delivery')
+                                            @if ($order->delivery_fee !== null)
+                                                <div class="small fw-normal text-secondary">
+                                                    Termasuk ongkir Rp {{ number_format((float) $order->delivery_fee, 0, ',', '.') }}
+                                                </div>
+                                            @else
+                                                <div class="small fw-normal text-secondary">
+                                                    Menunggu ongkir
+                                                </div>
+                                            @endif
+                                        @endif
                                     </td>
                                     <td>
                                         @if ($order->payment_status === 'paid')
