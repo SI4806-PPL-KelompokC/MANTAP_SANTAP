@@ -8,7 +8,7 @@ use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 
-class PaymentMethodBrowserTest extends DuskTestCase
+class PaymentMethodAdditionalBrowserTest extends DuskTestCase
 {
     use DatabaseMigrations;
 
