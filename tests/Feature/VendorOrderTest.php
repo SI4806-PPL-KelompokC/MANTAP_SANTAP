@@ -688,4 +688,84 @@ class VendorOrderTest extends TestCase
         $this->assertSame('pending', $order->fresh()->order_status);
         $this->assertSame(7, $listing->fresh()->available_quantity);
     }
+
+    public function test_vendor_order_list_and_detail_display_consistent_total_with_delivery_fee(): void
+    {
+        ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Dago No. 25, Bandung',
+            'delivery_distance_km' => 2.00,
+            'delivery_rate_per_km' => 3000,
+            'delivery_fee' => 6000,
+            'delivery_fee_status' => 'approved',
+            'total_price' => 30000.00,
+        ], [], 2);
+
+        $this->actingAs($vendor)->get(route('vendor.orders.index'))
+            ->assertOk()
+            ->assertSee('Rp 36.000')
+            ->assertSee('Termasuk ongkir Rp 6.000');
+
+        $this->actingAs($vendor)->get(route('vendor.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Rp 36.000');
+    }
+
+    public function test_full_integrated_order_lifecycle_from_store_to_verify_payment_complete_and_listing_sync(): void
+    {
+        $vendor = User::factory()->create(['role' => 'vendor', 'name' => 'Vendor Terintegrasi']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $paymentMethod = PaymentMethod::factory()->create([
+            'vendor_id' => $vendor->id,
+            'is_active' => true,
+        ]);
+
+        $listing = FoodListing::factory()->specialDiscount()->approved()->create([
+            'user_id' => $vendor->id,
+            'name' => 'Paket Lengkap Terintegrasi',
+            'price' => 20000.00,
+            'initial_quantity' => 3,
+            'available_quantity' => 3,
+        ]);
+
+        // 1. Customer membuat pesanan menghabiskan stok (PBI-19/20/34).
+        $this->actingAs($customer)->post(route('orders.store', $listing), [
+            'quantity' => 3,
+            'pickup_method' => 'pickup',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame(0, $listing->fresh()->available_quantity);
+        $this->assertSame('active', $listing->fresh()->status);
+
+        // 2. Vendor mengonfirmasi pesanan (PBI-32).
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.confirm', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        // 3. Customer memilih metode & menandai sudah bayar (PBI-23).
+        $this->actingAs($customer)
+            ->post(route('orders.payment.store', $order), ['payment_method_id' => $paymentMethod->id])
+            ->assertSessionHas('success');
+
+        // 4. Vendor memverifikasi pembayaran secara manual (PBI-24).
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.verify-payment', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('paid', $order->fresh()->payment_status);
+
+        // 5. Vendor menyelesaikan pesanan (PBI-33) -> listing otomatis selesai via PBI-35.
+        $this->actingAs($vendor)
+            ->patch(route('vendor.orders.complete', $order))
+            ->assertRedirect(route('vendor.orders.show', $order))
+            ->assertSessionHas('success');
+
+        $this->assertSame('completed', $order->fresh()->order_status);
+        $this->assertSame('completed', $listing->fresh()->status);
+        $this->assertSame(0, $listing->fresh()->available_quantity);
+    }
 }
