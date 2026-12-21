@@ -35,7 +35,9 @@ class AuthenticationSmokeTest extends DuskTestCase
                 ->type('password_confirmation', 'password123')
                 ->click('@register-submit')
                 ->waitForLocation('/dashboard')
-                ->assertSeeIn('@authenticated-heading', 'Anda berhasil masuk')
+                ->assertSeeIn('@authenticated-heading', $role === 'vendor'
+                    ? 'Pantau dan kelola seluruh pengajuan makanan Anda.'
+                    : 'Anda berhasil masuk')
                 ->click('@account-menu-toggle')->waitFor('[dusk="account-menu-toggle"][aria-expanded="true"]')
                 ->click('@logout')
                 ->waitForLocation('/login')
