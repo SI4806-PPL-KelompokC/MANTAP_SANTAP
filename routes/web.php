@@ -161,6 +161,11 @@ Route::middleware(['auth', 'role:vendor'])
             ->whereNumber('order')
             ->name('confirm');
 
+        // PBI-24 — Vendor memverifikasi pembayaran (Michael)
+        Route::patch('/{order}/verify-payment', [VendorOrderController::class, 'verifyPayment'])
+            ->whereNumber('order')
+            ->name('verify-payment');
+
         Route::patch('/{order}/complete', [VendorOrderController::class, 'complete'])
             ->whereNumber('order')
             ->name('complete');
