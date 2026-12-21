@@ -53,7 +53,7 @@ class PaymentMethodBrowserTest extends DuskTestCase
                 ->waitForText('Metode pembayaran berhasil diperbarui.')
                 ->assertSee('Toko Roti Baru')
                 ->click("@toggle-payment-{$method->id}")
-                ->waitForText('Metode pembayaran dinonaktifkan.')
+                ->waitForText('Status metode pembayaran berhasil diperbarui.')
                 ->assertSeeIn("@payment-status-{$method->id}", 'Nonaktif')
                 ->screenshot('pbi22-deactivate');
         });
@@ -78,6 +78,7 @@ class PaymentMethodBrowserTest extends DuskTestCase
                 ->assertMissing('#section-transfer')
                 ->click('@type-transfer')
                 ->press('Simpan')
+                ->waitForText('Nama penerima wajib diisi.')
                 ->assertSee('Nama penerima wajib diisi.')
                 ->assertSee('Nama bank wajib diisi.')
                 ->assertSee('Nomor rekening wajib diisi.')

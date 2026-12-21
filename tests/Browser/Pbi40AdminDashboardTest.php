@@ -86,7 +86,9 @@ class Pbi40AdminDashboardTest extends DuskTestCase
             $browser->resize(390, 844)->visit('/login')->type('email', $user->email)
                 ->type('password', 'password')->click('@login-submit')->waitForLocation('/dashboard')
                 ->visit('/dashboard?role=admin')->assertPathIs('/dashboard')->assertMissing('@admin-activity')
-                ->assertSeeIn('@authenticated-heading', 'Anda berhasil masuk');
+                ->assertSeeIn('@authenticated-heading', $role === 'vendor'
+                    ? 'Pantau dan kelola seluruh pengajuan makanan Anda.'
+                    : 'Anda berhasil masuk');
             if ($role === 'vendor') {
                 $browser->assertSeeIn('@dashboard-count-total', '1')->assertVisible('@dashboard-food-'.$listing->id)
                     ->assertMissing('@dashboard-food-'.$otherListing->id);

@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
-class OrderPaymentBrowserTest extends DuskTestCase
+class OrderPaymentAdditionalBrowserTest extends DuskTestCase
 {
     use DatabaseMigrations;
 
@@ -222,8 +222,8 @@ class OrderPaymentBrowserTest extends DuskTestCase
                 );
 
             // Coba mengirim ID metode milik Vendor lain secara langsung.
-            $browser->visit(route('orders.show', $order))
-                ->script([
+            $browser->visit(route('orders.show', $order));
+            $browser->script(implode("\n", [
                     "const form = document.createElement('form');",
                     "form.method = 'POST';",
                     "form.action = '" . route('orders.payment.store', $order) . "';",
@@ -237,8 +237,8 @@ class OrderPaymentBrowserTest extends DuskTestCase
                     "form.appendChild(field);",
                     "document.body.appendChild(form);",
                     "form.submit();",
-                ])
-                ->waitForText('Metode pembayaran tidak tersedia atau tidak aktif.');
+            ]));
+            $browser->waitForText('Metode pembayaran tidak tersedia atau tidak aktif.');
         });
 
         $this->assertDatabaseMissing('orders', [

@@ -61,6 +61,12 @@ class PaymentMethodRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'account_name.string' => 'Nama penerima harus berupa teks.',
+            'bank_name.string' => 'Nama bank harus berupa teks.',
+            'account_number.string' => 'Nomor rekening harus berupa teks.',
+            'account_number.min' => 'Nomor rekening minimal 5 digit.',
+            'account_number.max' => 'Nomor rekening maksimal 30 digit.',
+            'instructions.string' => 'Instruksi pembayaran harus berupa teks.',
             'type.required' => 'Jenis metode pembayaran wajib dipilih.',
             'type.in' => 'Jenis metode pembayaran tidak valid.',
             'account_name.required' => 'Nama penerima wajib diisi.',

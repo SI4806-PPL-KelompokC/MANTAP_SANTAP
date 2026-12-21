@@ -50,6 +50,7 @@ class VendorPaymentVerificationBrowserTest extends DuskTestCase
                 ->visit(route('vendor.orders.show', $order))
                 ->assertPresent('[dusk="verify-payment-button"]')
                 ->press('[dusk="verify-payment-button"]')
+                ->waitForText('Pembayaran berhasil diverifikasi')
                 ->assertSee('Pembayaran berhasil diverifikasi')
                 ->assertSeeIn('[dusk="vendor-payment-status"]', 'Sudah Dibayar')
                 ->assertPresent('[dusk="complete-order-button"]');

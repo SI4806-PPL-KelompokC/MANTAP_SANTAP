@@ -66,6 +66,7 @@ class OrderPaymentBrowserTest extends DuskTestCase
                 ->assertSee('BCA')
                 ->radio('payment_method_id', (string) $method->id)
                 ->press('[dusk="mark-paid-button"]')
+                ->waitFor('[dusk="payment-marked-info"]')
                 ->assertSee('Pembayaran berhasil ditandai')
                 ->assertPresent('[dusk="payment-marked-info"]');
         });

@@ -73,7 +73,11 @@
 </section>
 <section class="card mb-4" aria-labelledby="admin-report-heading" dusk="admin-report">
     <div class="card-body">
-        <h2 class="h5 fw-bold" id="admin-report-heading">Laporan Aktivitas</h2>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <h2 class="h5 fw-bold mb-0" id="admin-report-heading">Laporan Aktivitas</h2>
+            <a class="btn btn-primary" href="{{ route('admin.reports.export', $activityFilter->parameters()) }}" dusk="activity-export">Export CSV</a>
+        </div>
+        <p class="small text-secondary">CSV mencakup seluruh catatan sesuai filter yang sudah diterapkan, termasuk halaman lainnya.</p>
         <p class="small text-secondary" dusk="activity-report-scope">
             {{ \App\Reports\AdminActivityFilter::types()[$activityFilter->type] }} · {{ \App\Reports\AdminActivityFilter::statusesFor($activityFilter->type)[$activityFilter->status] ?? 'Semua status' }}.
             Status yang ditampilkan adalah status saat ini. Satu baris mewakili satu catatan pesanan, klaim, atau pengajuan.

@@ -56,8 +56,10 @@ class Pbi08AdminValidationTest extends DuskTestCase
                 ->visit('/admin/food-submissions')
                 ->assertSee('Nasi Uji Dusk')
                 ->type('#revision_notes_'.$listing->id, $notes)
-                ->press('Tolak Pengajuan')
-                ->acceptDialog()
+                ->click('@review-rejection-'.$listing->id)
+                ->waitFor('#reject-modal-'.$listing->id.'.show')
+                ->assertSeeIn('@rejection-preview-'.$listing->id, $notes)
+                ->click('@confirm-rejection-'.$listing->id)
                 ->waitForText('Pengajuan makanan berhasil ditolak.')
                 ->assertDontSee('Nasi Uji Dusk')
                 ->screenshot('pbi09-admin-reject-desktop');

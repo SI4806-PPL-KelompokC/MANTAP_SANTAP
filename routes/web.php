@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminReportExportController;
 use App\Http\Controllers\Admin\DonationMonitoringController;
 use App\Http\Controllers\Admin\FoodSubmissionValidationController;
 use App\Http\Controllers\Admin\TransactionMonitoringController;
@@ -305,3 +306,8 @@ Route::middleware(['auth', 'role:customer'])
 
 // Authentication
 require __DIR__.'/auth.php';
+
+// PBI-42 — Alil: read-only export using the PBI-41 report contract.
+Route::get('/admin/reports/export', AdminReportExportController::class)
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.reports.export');
