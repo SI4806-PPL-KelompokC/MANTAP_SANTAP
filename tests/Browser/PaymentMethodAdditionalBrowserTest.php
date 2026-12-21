@@ -32,14 +32,15 @@ class PaymentMethodAdditionalBrowserTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($vendor) {
             $browser->loginAs($vendor)
-                ->visit('/vendor/payment-methods')
+                ->visit('/vendor/payment-methods/create')
                 ->assertSee('Metode Pembayaran');
 
             $browser->type('account_name', 'Michael William')
-                ->select('type', 'transfer')
+                ->radio('type', 'transfer')
                 ->type('bank_name', 'BCA')
                 ->type('account_number', '1234567890')
                 ->press('Simpan')
+                ->waitForText('Metode pembayaran berhasil ditambahkan.')
                 ->assertSee('Metode pembayaran berhasil ditambahkan.');
         });
 
@@ -77,6 +78,7 @@ class PaymentMethodAdditionalBrowserTest extends DuskTestCase
                 ->type('bank_name', 'BRI')
                 ->type('account_number', '222222')
                 ->press('Simpan')
+                ->waitForText('Metode pembayaran berhasil diperbarui.')
                 ->assertSee('Metode pembayaran berhasil diperbarui.');
         });
 
@@ -126,7 +128,7 @@ class PaymentMethodAdditionalBrowserTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($vendor) {
             $browser->loginAs($vendor)
-                ->visit('/vendor/payment-methods')
+                ->visit('/vendor/payment-methods/create')
                 ->assertSee('Metode Pembayaran')
                 ->click('@type-qris')
                 ->assertVisible('#section-qris')
@@ -134,6 +136,7 @@ class PaymentMethodAdditionalBrowserTest extends DuskTestCase
                 ->click('@type-transfer')
                 ->assertVisible('#section-transfer')
                 ->press('Simpan')
+                ->waitForText('Nama penerima wajib diisi.')
                 ->assertSee('Nama penerima wajib diisi.')
                 ->assertSee('Nama bank wajib diisi.')
                 ->assertSee('Nomor rekening wajib diisi.');
@@ -153,7 +156,7 @@ class PaymentMethodAdditionalBrowserTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($customer) {
             $browser->loginAs($customer)
                 ->visit('/vendor/payment-methods')
-                ->assertPathIs('/dashboard');
+                ->assertSee('403')->assertMissing('@payment-method-form');
         });
     }
 }

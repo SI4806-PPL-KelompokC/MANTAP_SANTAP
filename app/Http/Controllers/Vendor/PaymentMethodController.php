@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PaymentMethodRequest;
 use App\Models\PaymentMethod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class PaymentMethodController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
+        $validated = $request->validate($this->rules(), (new PaymentMethodRequest)->messages());
 
         $data = [
             'vendor_id' => $request->user()->id,
@@ -76,7 +77,7 @@ class PaymentMethodController extends Controller
         $validated = $request->validate($this->rules(
             isUpdate: true,
             method: $paymentMethod
-        ));
+        ), (new PaymentMethodRequest)->messages());
 
         $data = [
             'account_name' => $validated['account_name'],
