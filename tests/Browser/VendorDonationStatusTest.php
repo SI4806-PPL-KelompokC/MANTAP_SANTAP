@@ -122,6 +122,7 @@ class VendorDonationStatusTest extends DuskTestCase
                 ->assertSee($donation->name)
                 ->type('@input-quantity', '3')
                 ->click('@submit-claim')
+                ->waitFor('@claim-reference')
                 ->assertSee('Donasi berhasil diklaim')
                 ->screenshot('pbi15-03-volunteer-claims-partial-stock');
         });
@@ -190,7 +191,10 @@ class VendorDonationStatusTest extends DuskTestCase
                 ->assertSee($donation->name)
                 ->type('@input-quantity', '10')
                 ->click('@submit-claim')
+                ->waitFor('@claim-reference')
                 ->assertSee('Donasi berhasil diklaim')
+                ->click('@account-menu-toggle')
+                ->waitFor('[dusk="account-menu-toggle"][aria-expanded="true"]')
                 ->click('@logout')
                 ->waitForLocation('/login')
 

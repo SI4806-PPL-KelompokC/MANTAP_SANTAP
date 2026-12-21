@@ -34,11 +34,11 @@ class VendorDonationTest extends DuskTestCase
                 ->type('description', 'Nasi kotak untuk pengujian donasi PBI 13.')
                 ->select('category', 'Makanan Berat')
                 ->type('initial_quantity', '12')
-                ->type('pickup_location', 'Kantin Kampus, Bandung')
-                ->type('pickup_time_start', '10:00')
-                ->type('pickup_time_end', '16:00');
+                ->type('pickup_location', 'Kantin Kampus, Bandung');
+            $browser->script('for (const [name, value] of Object.entries({pickup_time_start: "10:00", pickup_time_end: "16:00"})) { const input = document.getElementById(name); input.value = value; input.dispatchEvent(new Event("input", {bubbles: true})); input.dispatchEvent(new Event("change", {bubbles: true})); }');
             $browser->script("const dateInput = document.getElementById('expiry_date'); dateInput.value = '{$expiryDate}'; dateInput.dispatchEvent(new Event('input', { bubbles: true })); dateInput.dispatchEvent(new Event('change', { bubbles: true }));");
-            $browser->assertValue('#expiry_date', $expiryDate)
+            $browser->assertValue('#pickup_time_start', '10:00')->assertValue('#pickup_time_end', '16:00')
+                ->assertValue('#expiry_date', $expiryDate)
                 ->radio('mechanism', 'donation')
                 ->click('#submit-button')
                 ->waitForLocation('/dashboard')
