@@ -11,8 +11,8 @@ Acuan Resmi: `DEC-011`, `DEC-018`, `DEC-019`, `DEC-020`, `DEC-023`, `DEC-024`
 - **Actor:** Pengguna dengan role `vendor`.
 - **Precondition:** Pengguna telah login dengan akun ber-role `vendor` (`auth`, `role:vendor`).
 - **Endpoints:**
-  - `GET /vendor/orders` (`vendor.orders.index`): Menampilkan daftar order Special Discount masuk milik Vendor yang sedang login (pagination 10 per halaman), ringkasan jumlah per status (`all`, `pending`, `confirmed`, `completed`, `cancelled`), serta filter berdasarkan `order_status` dan `payment_status`.
-  - `GET /vendor/orders/{order}` (`vendor.orders.show`): Menampilkan detail pesanan (kode order, waktu dibuat WIB, item makanan berbasis snapshot `DEC-024`, jumlah porsi, harga satuan, subtotal, total tagihan, informasi customer, metode penerimaan, catatan, info penandaan pembayaran Customer dari PBI-23, serta panel aksi PBI-32/33).
+  - `GET /vendor/orders` (`vendor.orders.index`): Menampilkan daftar order Special Discount masuk milik Vendor yang sedang login (pagination 10 per halaman), ringkasan jumlah per status (`all`, `pending`, `confirmed`, `completed`, `cancelled`), filter berdasarkan `order_status` dan `payment_status`, serta total tagihan konsisten dengan detail (`total_price + delivery_fee` untuk pesanan delivery).
+  - `GET /vendor/orders/{order}` (`vendor.orders.show`): Menampilkan detail pesanan (kode order, waktu dibuat WIB, item makanan berbasis snapshot `DEC-024`, jumlah porsi, harga satuan, subtotal, total tagihan, informasi customer, metode penerimaan & detail ongkir PBI-26, catatan, info penandaan pembayaran Customer dari PBI-23, tombol verifikasi PBI-24, serta panel aksi PBI-32/33).
 
 ### Aturan Bisnis & Otorisasi
 
