@@ -38,3 +38,6 @@ Thumbs.db
 !/tests/Browser/console/.gitignore
 !/tests/Browser/source/.gitignore
 /laravel
+
+# Local Team Demo Kit identity (never share between laptops)
+/storage/app/private/demo-kit/
