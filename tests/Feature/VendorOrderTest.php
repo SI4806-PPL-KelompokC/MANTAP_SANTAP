@@ -130,6 +130,58 @@ class VendorOrderTest extends TestCase
         $this->assertSame(7, $listing->fresh()->available_quantity);
     }
 
+    public function test_vendor_can_view_pickup_information_on_order_detail(): void
+    {
+        [
+            'vendor' => $vendor,
+            'order' => $order,
+        ] = $this->createOrderFixture(
+            [
+                'pickup_method' => 'pickup',
+            ],
+            [
+                'pickup_location' => 'Jl. Melati No. 10, Bandung',
+                'pickup_time_start' => '09:00:00',
+                'pickup_time_end' => '12:00:00',
+            ]
+        );
+
+        $response = $this->actingAs($vendor)
+            ->get(route('vendor.orders.show', $order));
+
+        $response->assertOk()
+            ->assertSee('Ambil Langsung di Lokasi (Self-Pickup)')
+            ->assertSee('Jl. Melati No. 10, Bandung')
+            ->assertSee('09:00 - 12:00 WIB');
+    }
+
+    public function test_vendor_can_view_delivery_information_on_order_detail(): void
+    {
+        [
+            'vendor' => $vendor,
+            'order' => $order,
+        ] = $this->createOrderFixture([
+            'pickup_method' => 'delivery',
+            'delivery_address' => 'Jl. Sudirman No. 20, Bandung',
+            'delivery_distance_km' => 2.50,
+            'delivery_rate_per_km' => 3000,
+            'delivery_fee' => 7500,
+            'delivery_fee_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($vendor)
+            ->get(route('vendor.orders.show', $order));
+
+        $response->assertOk()
+            ->assertSee('Pengantaran oleh Vendor')
+            ->assertSee('Informasi Pengiriman')
+            ->assertSee('Jl. Sudirman No. 20, Bandung')
+            ->assertSee('Ongkir Disetujui')
+            ->assertSee('2,50 km')
+            ->assertSee('Rp 3.000')
+            ->assertSee('Rp 7.500');
+    }
+
     public function test_vendor_cannot_submit_delivery_estimate_above_10_km(): void
     {
         ['vendor' => $vendor, 'order' => $order] = $this->createOrderFixture([
