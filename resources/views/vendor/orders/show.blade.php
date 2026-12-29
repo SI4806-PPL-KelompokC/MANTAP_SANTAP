@@ -196,7 +196,7 @@
 
                         @if ($order->payment_status === 'unpaid')
                             <p class="mb-0 small text-secondary">
-                                Customer telah menandai pembayaran, tetapi status pembayaran masih menunggu verifikasi manual penerimaan dana oleh Vendor (PBI-24).
+                                Customer telah menandai pembayaran, tetapi status pembayaran masih menunggu verifikasi manual penerimaan dana oleh Vendor.
                             </p>
                         @endif
                     </div>
